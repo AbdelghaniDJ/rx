@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Incidences radiologiques</title>
+<style>
+:root{--bg:#eef2f4;--card:#fff;--ink:#12232e;--mut:#566a77;--line:#d3dde2;--acc:#0b7a8a;--on:#fff;--film:#0c161d;--bone:#dbe8ee;--ray:#d9480f;--skin:#4d8fa8;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d141a;--card:#16212a;--ink:#e6eef2;--mut:#93a7b3;--line:#2a3943;--acc:#3cc0cf;--on:#06252a;--film:#05090c;--ray:#ff8a50;--skin:#6fb3cc;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d141a;--card:#16212a;--ink:#e6eef2;--mut:#93a7b3;--line:#2a3943;--acc:#3cc0cf;--on:#06252a;--film:#05090c;--ray:#ff8a50;--skin:#6fb3cc;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,"Segoe UI",Tahoma,sans-serif}
+header,main,footer{max-width:1200px;margin:auto;padding:16px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+h1{margin:0;font-size:clamp(1.3rem,4vw,2rem);line-height:1.25}
+header p{margin:0;color:var(--mut)}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 14px}
+button[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:var(--on)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.langs{display:flex;gap:6px}
+#q{width:100%;padding:11px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
+#tabs{display:flex;gap:6px;overflow-x:auto;padding:12px 2px}
+#tabs button{white-space:nowrap}
+#count,footer{color:var(--mut);font-size:.9rem}
+#grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr))}
+.card{display:flex;flex-direction:column;gap:2px;text-align:start;padding:10px;border-radius:14px}
+.card:hover{border-color:var(--acc)}
+.card small{color:var(--mut)}
+.pic{display:grid;grid-template-columns:1fr 1.35fr;gap:6px;align-items:center;margin-bottom:6px;direction:ltr}
+svg{width:100%;height:auto;display:block}
+.film{background:var(--film);border-radius:10px;fill:none}
+.scene{background:color-mix(in srgb,var(--acc) 8%,var(--card));border-radius:10px}
+.bone{stroke:var(--bone);stroke-linecap:round;fill:none}
+.boneF{fill:var(--bone);stroke:none}
+.shell{fill:#dbe8ee38;stroke:var(--bone);stroke-width:4}
+.hole{fill:var(--film);stroke:var(--bone);stroke-width:2}
+.rib{stroke:#dbe8ee80;fill:none;stroke-linecap:round}
+.lung{fill:#dbe8ee1c}
+.soft{fill:#dbe8ee45}
+.coll{fill:none;stroke:#ffd43b;stroke-width:1.5;stroke-dasharray:6 4}
+.cross{fill:none;stroke:#ff6b35;stroke-width:3}
+.skin,.skinF{fill:var(--skin)}
+.limb{stroke:var(--skin);stroke-linecap:round}
+.frame{stroke:var(--mut);stroke-linecap:round}
+.det{fill:var(--ink)}
+.tube{fill:var(--mut)}
+.ray{stroke:var(--ray);stroke-width:2.5;stroke-dasharray:7 4}
+.beam{fill:var(--ray);opacity:.14}
+.lbl{fill:var(--ray);font-size:13px}
+dialog{width:min(760px,calc(100% - 20px));max-height:92vh;border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);padding:18px}
+dialog::backdrop{background:#000a}
+dialog h2{margin:0;line-height:1.3}
+dialog h3{margin:14px 0 2px;color:var(--acc);font-size:1rem}
+dialog p{margin:0}
+.alt{color:var(--mut)}
+.figs{display:grid;grid-template-columns:1.35fr 1fr;gap:10px;margin-top:12px;direction:ltr}
+figure{margin:0;text-align:center}
+figcaption{font-size:.85rem;color:var(--mut)}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+dl div{border:1px solid var(--line);border-radius:10px;padding:8px}
+dt{font-size:.8rem;color:var(--mut)}
+dd{margin:0;font-weight:600}
+ul.crit,ol{margin:4px 0;padding-inline-start:22px}
+.crit li::marker{content:"✓  ";color:var(--acc)}
+.anat{display:grid;grid-template-columns:1.2fr 1fr;gap:12px;align-items:start;margin-bottom:14px}
+.anat ol{margin:0}
+.anat small{color:var(--mut);display:block}
+.num circle{fill:#ffd43b;stroke:#0c161d}
+.num text{fill:#0c161d;font:700 10px system-ui,sans-serif}
+nav{display:flex;gap:8px;justify-content:space-between}
+@media (max-width:560px){.figs,.anat{grid-template-columns:1fr}}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" style="fill:var(--ray)"/></marker></defs></svg>
+<header><div><h1 id="title"></h1><p id="sub"></p></div>
+<div class="langs" dir="ltr"><button data-lang="fr">Français</button><button data-lang="en">English</button><button data-lang="ar">العربية</button></div></header>
+<main><input id="q" type="search"><div id="tabs"></div><p id="count"></p><div id="grid"></div></main>
+<footer id="note"></footer>
+<dialog id="dlg"><div id="body"></div></dialog>
+<script>
+const REGIONS={
+head:["Crâne et face","Skull and face","الجمجمة والوجه"],
+spine:["Rachis","Spine","العمود الفقري"],
+chest:["Thorax","Chest","الصدر"],
+abdo:["Abdomen","Abdomen","البطن"],
+upper:["Membre supérieur","Upper limb","الطرف العلوي"],
+pelvis:["Bassin et hanche","Pelvis and hip","الحوض والورك"],
+lower:["Membre inférieur","Lower limb","الطرف السفلي"],
+special:["Examens spéciaux","Special exams","فحوص خاصة"]};
+/* [region, art, pose, angle(+cephalad), x, y, SID cm, kV, breath, name x3, position x3, centring x3] */
+const DATA=[
+["head","skullF","stPA",0,100,92,100,"70-80",3,"Crâne face (PA)","Skull PA","الجمجمة أمامية (خلفي-أمامي)","Front et nez contre le détecteur, plan sagittal médian perpendiculaire.","Forehead and nose against detector, midsagittal plane perpendicular.","الجبهة والأنف على الكاشف، والمستوى السهمي المتوسط عمودي.","Sortie au nasion.","Exit at the nasion.","خروج الشعاع عند جذر الأنف."],
+["head","skullF","suAP",-30,100,70,100,"75-85",3,"Crâne Towne (Worms)","Skull Towne","وضعية تاون للجمجمة","Décubitus dorsal, menton fléchi, ligne orbito-méatale verticale.","Supine, chin tucked, orbitomeatal line vertical.","استلقاء على الظهر، الذقن منحني، والخط الحجاجي الصماخي عمودي.","30° caudal, environ 6 cm au-dessus de la glabelle.","30° caudad, about 6 cm above the glabella.","ميل 30° نحو القدمين، حوالي 6 سم فوق ما بين الحاجبين."],
+["head","skullF","stPA",-15,100,95,100,"70-80",3,"Crâne Caldwell","Skull Caldwell","وضعية كالدويل","Front et nez contre le détecteur.","Forehead and nose against detector.","الجبهة والأنف على الكاشف.","15° caudal, sortie au nasion.","15° caudad, exit at nasion.","ميل 15° نحو القدمين، خروج عند جذر الأنف."],
+["head","skullS","stLAT",0,95,82,100,"65-75",3,"Crâne profil","Lateral skull","الجمجمة جانبية","Côté à examiner contre le détecteur, plan sagittal parallèle.","Side of interest against detector, sagittal plane parallel.","الجهة المفحوصة على الكاشف، والمستوى السهمي موازٍ له.","5 cm au-dessus du conduit auditif externe.","5 cm above the external auditory meatus.","5 سم فوق مجرى السمع الخارجي."],
+["head","skullAx","suAP",0,100,105,100,"80-90",3,"Hirtz (base du crâne)","Submentovertex (base of skull)","قاعدة الجمجمة (هيرتز)","Tête en hyperextension, vertex sur le détecteur. Contre-indiqué si trauma cervical.","Neck hyperextended, vertex on detector. Contraindicated in neck trauma.","فرط بسط الرقبة وقمة الرأس على الكاشف. ممنوعة عند رضوض الرقبة.","Perpendiculaire à la ligne orbito-méatale, entre les angles mandibulaires.","Perpendicular to orbitomeatal line, between mandibular angles.","عمودي على الخط الحجاجي الصماخي، بين زاويتي الفك."],
+["head","skullF","stPA",0,100,112,100,"70-80",3,"Blondeau (Waters)","Waters view (sinuses)","وضعية ووترز (الجيوب)","Menton sur le détecteur, bouche ouverte si possible, debout.","Erect, chin on detector, mouth open if possible.","وقوف، الذقن على الكاشف، والفم مفتوح إن أمكن.","Sortie à l'épine nasale antérieure.","Exit at the acanthion.","خروج الشعاع أسفل الأنف (الشوكة الأنفية)."],
+["head","skullS","stLAT",0,142,112,100,"60-70",3,"Os propres du nez","Nasal bones lateral","عظام الأنف جانبية","Profil strict, nez dégagé.","True lateral, nose clear.","وضعية جانبية تامة.","1 cm sous le nasion.","1 cm below the nasion.","1 سم أسفل جذر الأنف."],
+["head","skullF","stPA",20,62,140,100,"70-75",3,"Mandibule défilée","Oblique mandible","الفك السفلي مائلة","Profil avec tête inclinée vers le détecteur, menton avancé.","Lateral with head tilted to detector, chin extended.","وضعية جانبية مع إمالة الرأس نحو الكاشف ومد الذقن.","20-25° céphalique, sous l'angle mandibulaire opposé.","20-25° cephalad, below the opposite mandibular angle.","ميل 20-25° نحو الرأس، أسفل زاوية الفك المقابلة."],
+["spine","cspF","suAP",15,100,100,100,"70-75",3,"Rachis cervical face","Cervical spine AP","الرقبة أمامية","Menton relevé, épaules symétriques.","Chin raised, shoulders level.","رفع الذقن مع تناظر الكتفين.","15-20° céphalique sur C4 (cartilage thyroïde).","15-20° cephalad at C4 (thyroid cartilage).","ميل 15-20° نحو الرأس على الفقرة C4 (الغضروف الدرقي)."],
+["spine","cspS","stLAT",0,100,100,180,"70-80",2,"Rachis cervical profil","Cervical spine lateral","الرقبة جانبية","Épaules abaissées au maximum, menton légèrement avancé.","Shoulders depressed, chin slightly forward.","خفض الكتفين قدر الإمكان ومد الذقن قليلا.","Rayon horizontal sur C4.","Horizontal ray at C4.","شعاع أفقي على C4."],
+["spine","cspF","suAP",0,100,45,100,"70-75",3,"Odontoïde bouche ouverte","Open-mouth odontoid (C1-C2)","السن المحوري والفم مفتوح","Bouche grande ouverte, incisives et base du crâne alignées.","Mouth wide open, incisors aligned with skull base.","فتح الفم واسعا مع محاذاة القواطع وقاعدة الجمجمة.","Centre de la bouche ouverte.","Centre of the open mouth.","منتصف الفم المفتوح."],
+["spine","cspS","stOBL",15,100,100,150,"70-80",3,"Cervical 3/4","Cervical oblique","الرقبة مائلة (3/4)","Corps tourné à 45°, menton relevé. Faire les deux côtés.","Body rotated 45°, chin up. Do both sides.","تدوير الجسم 45° مع رفع الذقن، ويؤخذ الجانبان.","C4, 15-20° (céphalique en AP, caudal en PA).","C4, 15-20° (cephalad AP, caudad PA).","على C4 بميل 15-20° (نحو الرأس أمامي، نحو القدم خلفي)."],
+["spine","cspS","stLAT",0,100,160,150,"75-85",2,"Jonction C7-T1 (nageur)","Swimmer's view (C7-T1)","وصلة C7-T1 (وضعية السباح)","Bras proche du détecteur levé, autre bras abaissé.","Arm near detector raised, other arm down.","رفع الذراع القريبة من الكاشف وخفض الأخرى.","Sur T1, au-dessus de la clavicule.","At T1, above the clavicle.","على T1 فوق الترقوة."],
+["spine","tspF","suAP",0,100,100,110,"75-85",2,"Rachis dorsal face","Thoracic spine AP","العمود الصدري أمامي","Décubitus dorsal, genoux fléchis.","Supine, knees flexed.","استلقاء على الظهر مع ثني الركبتين.","T7, à mi-distance entre fourchette sternale et xiphoïde.","T7, midway between jugular notch and xiphoid.","على T7، منتصف المسافة بين أعلى القص ورأسه السفلي."],
+["spine","tspS","latD",0,100,100,110,"80-90",4,"Rachis dorsal profil","Thoracic spine lateral","العمود الصدري جانبي","Décubitus latéral, bras en avant, genoux fléchis.","Lateral recumbent, arms forward, knees flexed.","استلقاء جانبي، الذراعان للأمام والركبتان مثنيتان.","T7 (pointe de la scapula).","T7 (inferior angle of scapula).","على T7 (الزاوية السفلية للوح الكتف)."],
+["spine","lspF","suAP",0,100,105,110,"75-85",2,"Rachis lombaire face","Lumbar spine AP","العمود القطني أمامي","Décubitus dorsal, genoux fléchis pour effacer la lordose.","Supine, knees flexed to reduce lordosis.","استلقاء على الظهر مع ثني الركبتين لتقليل التقوس.","Au niveau des crêtes iliaques (L4).","At iliac crest level (L4).","على مستوى العرفين الحرقفيين (L4)."],
+["spine","lspS","latD",0,100,100,110,"85-95",2,"Rachis lombaire profil","Lumbar spine lateral","العمود القطني جانبي","Décubitus latéral strict, hanches et genoux fléchis.","True lateral decubitus, hips and knees flexed.","استلقاء جانبي تام مع ثني الوركين والركبتين.","L3, 3-4 cm au-dessus de la crête iliaque.","L3, 3-4 cm above iliac crest.","على L3، 3-4 سم فوق العرف الحرقفي."],
+["spine","lspF","suAP",0,100,105,110,"80-90",2,"Lombaire 3/4","Lumbar oblique","القطني مائل (3/4)","Rotation de 45°. Faire les deux côtés (« petit chien »).","45° rotation, both sides (Scottie dog).","تدوير 45° ويؤخذ الجانبان (علامة الكلب الصغير).","L3, 5 cm en dedans de l'épine iliaque relevée.","L3, 5 cm medial to the raised ASIS.","على L3، 5 سم أنسي الشوكة الحرقفية المرفوعة."],
+["spine","lspS","latD",-5,100,145,110,"90-100",2,"Charnière L5-S1","L5-S1 spot lateral","الوصلة L5-S1 جانبية","Décubitus latéral.","Lateral decubitus.","استلقاء جانبي.","4 cm sous la crête iliaque, 5 cm en avant des épineuses ; 5-8° caudal si besoin.","4 cm below crest, 5 cm anterior to spinous processes; 5-8° caudad if needed.","4 سم أسفل العرف و5 سم أمام النتوءات الشوكية، مع ميل 5-8° عند الحاجة."],
+["spine","sacrum","suAP",15,100,105,110,"75-80",3,"Sacrum face","Sacrum AP","العجز أمامي","Décubitus dorsal, vessie vide.","Supine, empty bladder.","استلقاء على الظهر والمثانة فارغة.","15° céphalique, 5 cm au-dessus de la symphyse.","15° cephalad, 5 cm above symphysis.","ميل 15° نحو الرأس، 5 سم فوق الارتفاق العاني."],
+["spine","sacrum","suAP",-10,100,150,110,"70-80",3,"Coccyx face","Coccyx AP","العصعص أمامي","Décubitus dorsal.","Supine.","استلقاء على الظهر.","10° caudal, 5 cm au-dessus de la symphyse.","10° caudad, 5 cm above symphysis.","ميل 10° نحو القدمين، 5 سم فوق الارتفاق."],
+["chest","chestF","stPA",0,100,95,180,"110-125",1,"Thorax face PA","Chest PA","الصدر أمامي (خلفي-أمامي)","Debout, menton relevé, mains sur les hanches, épaules en avant.","Erect, chin up, hands on hips, shoulders rolled forward.","وقوف، الذقن مرفوع، اليدان على الوركين والكتفان للأمام.","T7, rayon horizontal.","T7, horizontal ray.","على T7 بشعاع أفقي."],
+["chest","chestS","stLAT",0,100,95,180,"115-130",1,"Thorax profil","Chest lateral","الصدر جانبي","Côté gauche contre le détecteur, bras levés.","Left side to detector, arms raised.","الجانب الأيسر على الكاشف مع رفع الذراعين.","Ligne axillaire moyenne, niveau T7.","Mid-axillary line at T7.","خط منتصف الإبط عند T7."],
+["chest","chestF","suAP",0,100,95,110,"90-100",1,"Thorax AP au lit","Supine/portable chest AP","الصدر في السرير (أمامي)","Décubitus dorsal ou demi-assis.","Supine or semi-erect.","استلقاء أو نصف جلوس.","8-10 cm sous la fourchette sternale.","8-10 cm below jugular notch.","8-10 سم أسفل الثلمة القصية."],
+["chest","chestF","hbeam",0,100,95,180,"110-120",1,"Décubitus latéral","Lateral decubitus chest","الصدر بالاستلقاء الجانبي","Couché sur le côté (épanchement : côté atteint en bas), attendre 5 min.","Lie on side (effusion: affected side down), wait 5 min.","الاستلقاء على الجنب (الانصباب: الجهة المصابة للأسفل) والانتظار 5 دقائق.","Rayon horizontal sur T7.","Horizontal ray at T7.","شعاع أفقي على T7."],
+["chest","chestF","stAP",20,100,75,180,"110-120",1,"Apex lordotique","Apical lordotic","القمم الرئوية (اللوردوزية)","Debout à 30 cm du détecteur, penché en arrière.","Stand 30 cm from detector and lean back.","الوقوف على بعد 30 سم من الكاشف والانحناء للخلف.","Milieu du sternum.","Mid-sternum.","منتصف عظم القص."],
+["chest","ribs","stAP",0,58,90,110,"65-75",1,"Gril costal","Ribs AP/oblique","الأضلاع","Debout ou couché, rotation 45° côté douloureux vers le détecteur (postérieures).","Erect or supine, 45° oblique, painful side to detector (posterior ribs).","وقوف أو استلقاء بميل 45° والجهة المؤلمة نحو الكاشف (الأضلاع الخلفية).","Centre de la zone douloureuse ; expiration pour les côtes basses.","Centre on painful area; expiration for lower ribs.","على المنطقة المؤلمة، ومع الزفير للأضلاع السفلية."],
+["chest","sternum","stOBL",0,100,100,100,"70-75",4,"Sternum oblique","Sternum oblique (RAO)","القص مائل","Oblique antérieure droite 15-20°.","15-20° right anterior oblique.","وضعية مائلة أمامية يمنى 15-20°.","Milieu du sternum.","Mid-sternum.","منتصف القص."],
+["chest","chestS","stLAT",0,142,95,180,"75-80",1,"Sternum profil","Sternum lateral","القص جانبي","Mains jointes dans le dos, thorax bombé.","Hands clasped behind back, chest out.","تشبيك اليدين خلف الظهر وإبراز الصدر.","Milieu du sternum.","Mid-sternum.","منتصف القص."],
+["abdo","abdo","suAP",0,100,130,110,"70-80",2,"ASP couché","Supine abdomen (KUB)","البطن دون تحضير (استلقاء)","Décubitus dorsal, bras le long du corps.","Supine, arms by sides.","استلقاء على الظهر والذراعان بجانب الجسم.","Au niveau des crêtes iliaques.","At iliac crest level.","على مستوى العرفين الحرقفيين."],
+["abdo","abdo","stAP",0,100,105,110,"75-85",2,"ASP debout","Erect abdomen","البطن وقوفا","Debout, dos au détecteur, coupoles incluses.","Erect, back to detector, include diaphragm.","وقوف والظهر على الكاشف مع إظهار الحجاب الحاجز.","5 cm au-dessus des crêtes iliaques.","5 cm above iliac crests.","5 سم فوق العرفين الحرقفيين."],
+["abdo","abdo","hbeam",0,100,105,110,"75-85",2,"Décubitus latéral gauche","Left lateral decubitus abdomen","البطن باستلقاء جانبي أيسر","Couché sur le côté gauche 5 à 10 min.","Lie on left side for 5-10 min.","الاستلقاء على الجنب الأيسر 5-10 دقائق.","Rayon horizontal, 5 cm au-dessus des crêtes.","Horizontal ray 5 cm above crests.","شعاع أفقي 5 سم فوق العرفين."],
+["upper","clav","stAP",15,100,100,100,"65-70",3,"Clavicule","Clavicle AP","الترقوة","Debout, bras le long du corps. Ajouter 15-30° céphalique.","Erect, arm by side. Add 15-30° cephalad view.","وقوف والذراع بجانب الجسم، مع صورة مائلة 15-30° نحو الرأس.","Milieu de la clavicule.","Mid-clavicle.","منتصف الترقوة."],
+["upper","shoulder","stAP",0,88,88,100,"65-75",3,"Épaule face","Shoulder AP","الكتف أمامي","Rotation 30° vers le côté examiné, bras en rotation neutre, interne puis externe.","30° posterior oblique; neutral, internal then external rotation.","تدوير 30° نحو الجهة المفحوصة، مع دوران محايد ثم داخلي ثم خارجي.","Interligne gléno-huméral, 2 cm sous la coracoïde.","Glenohumeral joint, 2 cm below coracoid.","المفصل الحقي العضدي، 2 سم أسفل الناتئ الغرابي."],
+["upper","scapY","stOBL",0,100,90,100,"70-80",3,"Épaule profil de Lamy","Scapular Y view","لامي (Y) للكتف","Face au détecteur, épaule examinée en contact, rotation 45-60°.","Facing detector, affected shoulder touching, 45-60° rotation.","مواجهة الكاشف والكتف ملامس له مع تدوير 45-60°.","Tête humérale.","Humeral head.","رأس العضد."],
+["upper","shoulder","sit",0,82,85,100,"65-70",3,"Épaule axillaire","Axillary shoulder","الكتف الإبطية","Assis, bras en abduction au-dessus du détecteur.","Seated, arm abducted over detector.","جلوس مع إبعاد الذراع فوق الكاشف.","À travers le creux axillaire.","Through the axilla.","عبر حفرة الإبط."],
+["upper","clav","stAP",10,48,100,100,"60-65",3,"Articulation acromio-claviculaire","AC joints","المفصل الأخرمي الترقوي","Debout, comparatif des deux côtés, avec et sans poids si demandé.","Erect, both sides, with and without weights if requested.","وقوف للجهتين، مع أوزان وبدونها عند الطلب.","Sur l'interligne, 10-15° céphalique.","On the joint, 10-15° cephalad.","على المفصل بميل 10-15° نحو الرأس."],
+["upper","scapY","stAP",0,82,100,100,"70-80",4,"Scapula face","Scapula AP","لوح الكتف أمامي","Bras en abduction à 90°.","Arm abducted 90°.","إبعاد الذراع 90°.","5 cm sous la coracoïde.","5 cm below coracoid.","5 سم أسفل الناتئ الغرابي."],
+["upper","humerus","stAP",0,100,100,100,"65-70",3,"Humérus face","Humerus AP","العضد أمامي","Bras tendu, paume en avant, épaule et coude inclus.","Arm extended, palm forward, both joints included.","الذراع ممدودة والكف للأمام مع إظهار المفصلين.","Milieu de la diaphyse.","Mid-shaft.","منتصف العظم."],
+["upper","humerus","stLAT",0,100,100,100,"65-70",3,"Humérus profil","Humerus lateral","العضد جانبي","Coude fléchi à 90°, main sur l'abdomen. Ne pas mobiliser si fracture.","Elbow flexed 90°, hand on abdomen. Do not move if fractured.","ثني المرفق 90° واليد على البطن، دون تحريك عند الكسر.","Milieu de la diaphyse.","Mid-shaft.","منتصف العظم."],
+["upper","elbow","sit",0,100,100,100,"60-65",0,"Coude face","Elbow AP","المرفق أمامي","Assis, coude étendu, paume vers le haut.","Seated, elbow extended, palm up.","جلوس، المرفق ممدود والكف للأعلى.","2 cm sous la ligne des épicondyles.","2 cm below epicondylar line.","2 سم أسفل خط اللقيمتين."],
+["upper","elbowL","sit",0,82,115,100,"60-65",0,"Coude profil","Elbow lateral","المرفق جانبي","Flexion à 90°, épaule, coude et poignet dans le même plan, pouce en haut.","90° flexion, shoulder-elbow-wrist in one plane, thumb up.","ثني 90° والكتف والمرفق في مستوى واحد والإبهام للأعلى.","Épicondyle latéral.","Lateral epicondyle.","اللقيمة الوحشية."],
+["upper","forearm","sit",0,100,100,100,"55-60",0,"Avant-bras face","Forearm AP","الساعد أمامي","Supination, coude et poignet inclus.","Supinated, include elbow and wrist.","الكف للأعلى مع إظهار المرفق والمعصم.","Milieu de l'avant-bras.","Mid-forearm.","منتصف الساعد."],
+["upper","forearm","sit",0,100,100,100,"55-65",0,"Avant-bras profil","Forearm lateral","الساعد جانبي","Coude à 90°, pouce en haut.","Elbow at 90°, thumb up.","المرفق 90° والإبهام للأعلى.","Milieu de l'avant-bras.","Mid-forearm.","منتصف الساعد."],
+["upper","wrist","sit",0,100,108,100,"50-60",0,"Poignet face","Wrist PA","المعصم أمامي","Paume contre le détecteur, doigts légèrement fléchis.","Palm on detector, fingers slightly flexed.","راحة اليد على الكاشف والأصابع منثنية قليلا.","Milieu du carpe.","Mid-carpus.","منتصف عظام الرسغ."],
+["upper","wristL","sit",0,100,108,100,"55-65",0,"Poignet profil","Wrist lateral","المعصم جانبي","Bord ulnaire sur le détecteur, radius et ulna superposés.","Ulnar side down, radius and ulna superimposed.","الحافة الزندية على الكاشف مع تراكب العظمين.","Styloïde radiale.","Radial styloid.","الناتئ الإبري للكعبرة."],
+["upper","wrist","sit",12,83,112,100,"55-60",0,"Scaphoïde","Scaphoid view","العظم الزورقي","Poing fermé ou déviation ulnaire.","Clenched fist or ulnar deviation.","قبضة مغلقة أو انحراف زندي.","Sur le scaphoïde, 10-15° vers le coude.","On scaphoid, 10-15° toward elbow.","على الزورقي بميل 10-15° نحو المرفق."],
+["upper","hand","sit",0,100,95,100,"50-55",0,"Main face","Hand PA","اليد أمامية","Paume à plat, doigts écartés.","Palm flat, fingers spread.","راحة اليد مسطحة والأصابع متباعدة.","3e articulation métacarpo-phalangienne.","3rd MCP joint.","مفصل السلامى الثالث (المشطي السلامي)."],
+["upper","handO","sit",0,100,95,100,"50-55",0,"Main 3/4","Hand oblique","اليد مائلة","Rotation latérale à 45°, doigts sur cale.","45° external rotation, fingers on wedge.","تدوير وحشي 45° مع إسناد الأصابع.","3e métacarpo-phalangienne.","3rd MCP joint.","المفصل المشطي السلامي الثالث."],
+["upper","handL","sit",0,100,95,100,"55-60",0,"Main profil","Hand lateral","اليد جانبية","Bord ulnaire, pouce en avant (en éventail).","Ulnar side down, fan fingers.","على الحافة الزندية مع فرد الأصابع كالمروحة.","2e métacarpo-phalangienne.","2nd MCP joint.","المفصل المشطي السلامي الثاني."],
+["upper","hand","sit",0,52,112,100,"50-55",0,"Pouce (colonne du pouce)","Thumb AP","الإبهام","Rotation interne, face dorsale du pouce sur le détecteur.","Internally rotate hand, dorsal thumb on detector.","تدوير اليد للداخل حتى يلامس ظهر الإبهام الكاشف.","1re métacarpo-phalangienne.","1st MCP joint.","المفصل المشطي السلامي الأول."],
+["upper","hand","sit",0,84,62,100,"45-55",0,"Doigt","Finger PA/lateral","الأصبع","Doigt isolé, à plat puis profil strict.","Isolate finger; PA then true lateral.","عزل الأصبع: أمامي ثم جانبي تام.","Articulation interphalangienne proximale.","Proximal interphalangeal joint.","المفصل بين السلاميات القريب."],
+["pelvis","pelvis","suAP",0,100,108,110,"75-85",3,"Bassin face","Pelvis AP","الحوض أمامي","Décubitus dorsal, pieds en rotation interne de 15° (sauf suspicion de fracture).","Supine, feet 15° internal rotation (not if fracture suspected).","استلقاء مع تدوير القدمين للداخل 15° (إلا عند الشك بكسر).","À mi-distance entre crêtes et symphyse.","Midway between ASIS level and symphysis.","منتصف المسافة بين الشوكتين والارتفاق."],
+["pelvis","pelvis","suAP",35,100,135,110,"75-85",3,"Bassin inlet / outlet","Pelvic inlet/outlet","مدخل ومخرج الحوض","Décubitus dorsal.","Supine.","استلقاء على الظهر.","Inlet 40° caudal ; outlet 20-35° (H) ou 30-45° (F) céphalique.","Inlet 40° caudad; outlet 20-35° (M) or 30-45° (F) cephalad.","المدخل 40° نحو القدم، والمخرج 20-35° (ذكر) أو 30-45° (أنثى) نحو الرأس."],
+["pelvis","pelvis","suAP",0,55,125,110,"75-85",3,"Incidences de Judet","Judet views (acetabulum)","وضعيتا جوديه (الجوف الحقي)","Bassin incliné à 45°, alaire puis obturatrice.","45° oblique pelvis: iliac then obturator view.","ميل الحوض 45°: جناحية ثم سدادية.","Sur la hanche atteinte.","On the affected hip.","على الورك المصاب."],
+["pelvis","hip","suAP",0,95,90,110,"70-80",3,"Hanche face","Hip AP","الورك أمامي","Membre tendu, rotation interne 15°.","Leg straight, 15° internal rotation.","الطرف ممدود مع تدوير داخلي 15°.","Col fémoral.","Femoral neck.","عنق الفخذ."],
+["pelvis","hip","suAP",0,95,90,110,"70-80",3,"Hanche Lauenstein","Frog-leg lateral","وضعية الضفدع (لاونشتاين)","Hanche fléchie et en abduction 45°. Jamais en cas de fracture.","Hip flexed, abducted 45°. Never if fracture.","ثني الورك وإبعاده 45°، ولا تجرى عند الكسر.","Col fémoral.","Femoral neck.","عنق الفخذ."],
+["pelvis","hip","hbeam",0,95,90,110,"80-90",3,"Profil chirurgical (Arcelin)","Cross-table lateral hip","الورك جانبي بشعاع أفقي","Décubitus dorsal, membre sain fléchi et relevé.","Supine, unaffected leg raised out of the way.","استلقاء مع رفع الطرف السليم.","Rayon horizontal perpendiculaire au col.","Horizontal ray perpendicular to femoral neck.","شعاع أفقي عمودي على عنق الفخذ."],
+["lower","femur","suAP",0,100,100,110,"70-75",0,"Fémur face","Femur AP","الفخذ أمامي","Jambe en rotation interne 5°, une articulation au moins incluse.","Leg rotated 5° internally, include adjacent joint.","تدوير داخلي 5° مع إظهار مفصل مجاور على الأقل.","Milieu de la diaphyse.","Mid-shaft.","منتصف العظم."],
+["lower","femur","latD",0,100,100,110,"70-75",0,"Fémur profil","Femur lateral","الفخذ جانبي","Couché sur le côté atteint, genou fléchi 45°. Rayon horizontal si fracture.","Lie on affected side, knee flexed 45°. Horizontal ray if fracture.","الاستلقاء على الجهة المصابة وثني الركبة 45°، وشعاع أفقي عند الكسر.","Milieu de la diaphyse.","Mid-shaft.","منتصف العظم."],
+["lower","knee","suAP",0,100,108,110,"60-70",0,"Genou face","Knee AP","الركبة أمامية","Genou tendu, jambe en rotation interne 5°.","Knee extended, 5° internal rotation.","الركبة ممدودة مع تدوير داخلي 5°.","1 cm sous la pointe de la rotule.","1 cm below patellar apex.","1 سم أسفل قمة الرضفة."],
+["lower","kneeL","latD",5,95,108,110,"60-70",0,"Genou profil","Knee lateral","الركبة جانبية","Couché sur le côté examiné, flexion 20-30°.","Lie on affected side, 20-30° flexion.","الاستلقاء على الجهة المفحوصة مع ثني 20-30°.","2 cm sous l'épicondyle médial, 5-7° céphalique.","2 cm below medial epicondyle, 5-7° cephalad.","2 سم أسفل اللقيمة الأنسية بميل 5-7° نحو الرأس."],
+["lower","skyline","suAP",0,100,75,110,"60-70",0,"Défilé fémoro-patellaire","Skyline patella","الرضفة المماسية","Genoux fléchis à 30-45°, détecteur sur les tibias.","Knees flexed 30-45°, detector on shins.","ثني الركبتين 30-45° والكاشف على الساقين.","Tangentiel à l'interligne fémoro-patellaire.","Tangential to patellofemoral joint.","مماس للمفصل الرضفي الفخذي."],
+["lower","knee","stAP",0,100,108,110,"65-70",0,"Schuss (Rosenberg)","Rosenberg weight-bearing","وضعية روزنبرغ (مع التحميل)","Debout en PA, genoux fléchis à 45°.","PA standing, knees flexed 45°.","وقوف خلفي-أمامي مع ثني الركبتين 45°.","Interligne, 10° caudal.","Joint line, 10° caudad.","خط المفصل بميل 10° نحو القدم."],
+["lower","leg","suAP",0,100,100,110,"60-65",0,"Jambe face","Tibia-fibula AP","الساق أمامية","Jambe tendue, pied à 90°.","Leg extended, foot at 90°.","الساق ممدودة والقدم بزاوية 90°.","Milieu de la jambe.","Mid-leg.","منتصف الساق."],
+["lower","leg","latD",0,100,100,110,"60-65",0,"Jambe profil","Tibia-fibula lateral","الساق جانبية","Couché sur le côté atteint.","Lie on affected side.","الاستلقاء على الجهة المصابة.","Milieu de la jambe.","Mid-leg.","منتصف الساق."],
+["lower","ankle","suAP",0,100,128,100,"55-65",0,"Cheville face","Ankle AP","الكاحل أمامي","Pied à 90°, sans rotation.","Foot dorsiflexed 90°, no rotation.","القدم 90° دون دوران.","Entre les deux malléoles.","Midway between malleoli.","بين الكعبين."],
+["lower","ankle","suAP",0,100,128,100,"55-65",0,"Mortaise","Ankle mortise","نقرة الكاحل","Rotation interne 15-20°.","15-20° internal rotation.","تدوير داخلي 15-20°.","Entre les malléoles.","Between malleoli.","بين الكعبين."],
+["lower","ankleL","latD",0,92,125,100,"55-65",0,"Cheville profil","Ankle lateral","الكاحل جانبي","Bord latéral sur le détecteur, pied à 90°.","Lateral side down, foot at 90°.","الجانب الوحشي على الكاشف والقدم 90°.","Malléole médiale.","Medial malleolus.","الكعب الأنسي."],
+["lower","calc","suAP",40,100,135,100,"65-70",0,"Calcanéum axial","Axial calcaneus","العقب المحورية","Jambe tendue, pied en flexion dorsale (tiré par une bande).","Leg extended, foot dorsiflexed with a strap.","الساق ممدودة والقدم مثنية ظهريا بشريط.","40° céphalique à la base du 3e métatarsien.","40° cephalad at base of 3rd metatarsal.","ميل 40° نحو الرأس عند قاعدة المشط الثالث."],
+["lower","foot","suAP",10,100,118,100,"50-60",0,"Pied face (dorso-plantaire)","Foot DP","القدم أمامية","Plante à plat sur le détecteur.","Sole flat on detector.","أخمص القدم مسطح على الكاشف.","Base du 3e métatarsien, 10° vers le talon.","Base of 3rd metatarsal, 10° toward heel.","قاعدة المشط الثالث بميل 10° نحو العقب."],
+["lower","footO","suAP",0,100,118,100,"55-60",0,"Pied 3/4","Foot oblique","القدم مائلة","Rotation interne 30-40°.","30-40° medial rotation.","تدوير داخلي 30-40°.","Base du 3e métatarsien.","Base of 3rd metatarsal.","قاعدة المشط الثالث."],
+["lower","footL","latD",0,100,128,100,"55-65",0,"Pied profil","Foot lateral","القدم جانبية","Bord latéral sur le détecteur.","Lateral border on detector.","الحافة الوحشية على الكاشف.","Base du 3e métatarsien.","Base of 3rd metatarsal.","قاعدة المشط الثالث."],
+["lower","foot","suAP",15,82,55,100,"45-55",0,"Orteils","Toes","أصابع القدم","Plante à plat, orteils séparés.","Sole flat, toes separated.","القدم مسطحة مع فصل الأصابع.","Métatarso-phalangienne concernée.","MTP joint of interest.","المفصل المشطي السلامي المعني."],
+["special","opg","stAP",-8,100,105,0,"65-75",0,"Panoramique dentaire","Dental panoramic (OPG)","الأشعة البانورامية للأسنان","Mordre la cale, plan de Francfort horizontal, langue au palais. Tube rotatif.","Bite the block, Frankfort plane horizontal, tongue to palate. Rotating tube.","العض على القطعة، مستوى فرانكفورت أفقي، واللسان على سقف الحلق. أنبوب دوار.","Plan sagittal médian sur le repère lumineux.","Midsagittal plane on the light marker.","المستوى السهمي المتوسط على الخط الضوئي."],
+["special","breast","stAP",0,95,100,65,"26-32",3,"Mammographie CC","Mammography CC","تصوير الثدي من الأعلى (CC)","Sein sur le support, compression, rayon vertical.","Breast on support, compression, vertical beam.","الثدي على الحامل مع الضغط وشعاع عمودي.","Mamelon de profil.","Nipple in profile.","الحلمة في وضع جانبي."],
+["special","breast","stOBL",0,95,100,65,"26-32",3,"Mammographie MLO","Mammography MLO","تصوير الثدي المائل (MLO)","Support incliné 45-60°, muscle pectoral inclus.","Support angled 45-60°, include pectoral muscle.","إمالة الحامل 45-60° مع إظهار العضلة الصدرية.","Pectoral jusqu'à la ligne du mamelon.","Pectoral down to nipple line.","العضلة الصدرية حتى مستوى الحلمة."]
+];
+/* criteria of success, keyed by English name: [fr,en,ar], items separated by ; */
+const CRIT={
+"Skull PA":["Pas de rotation : distances orbite-bord du crâne égales;Rochers projetés dans les orbites;Voûte entière visible","No rotation: equal orbit-to-skull-edge distances;Petrous ridges fill the orbits;Whole vault included","عدم الدوران: تساوي المسافة بين الحجاج وحافة الجمجمة؛الهرم الصخري متراكب داخل الحجاجين؛ظهور قبة الجمجمة كاملة"],
+"Skull Towne":["Os occipital bien dégagé;Dos de la selle projeté dans le trou occipital;Rochers symétriques","Occipital bone well shown;Dorsum sellae within foramen magnum;Symmetric petrous ridges","ظهور العظم القفوي بوضوح؛ظهر السرج داخل الثقبة العظمى؛تناظر الهرمين الصخريين"],
+"Skull Caldwell":["Rochers dans le tiers inférieur des orbites;Sinus frontaux et ethmoïdaux dégagés;Pas de rotation","Petrous ridges in lower third of orbits;Frontal and ethmoid sinuses clear;No rotation","الهرم الصخري في الثلث السفلي للحجاج؛وضوح الجيوب الجبهية والغربالية؛عدم الدوران"],
+"Lateral skull":["Toits des orbites superposés;Branches mandibulaires superposées;Selle turcique de profil vrai","Orbital roofs superimposed;Mandibular rami superimposed;Sella turcica in true profile","تراكب سقفي الحجاجين؛تراكب شعبتي الفك السفلي؛ظهور السرج التركي جانبيا بدقة"],
+"Submentovertex (base of skull)":["Condyles mandibulaires en avant des rochers;Distances mandibule-bord du crâne égales;Trous de la base visibles","Mandibular condyles anterior to petrous bones;Equal mandible-to-skull distances;Skull base foramina visible","لقمتا الفك أمام الهرمين الصخريين؛تساوي المسافة بين الفك وحافة الجمجمة؛ظهور ثقوب قاعدة الجمجمة"],
+"Waters view (sinuses)":["Rochers projetés sous les sinus maxillaires;Sinus maxillaires entièrement dégagés;Niveaux liquidiens visibles (debout)","Petrous ridges below maxillary sinuses;Maxillary sinuses fully shown;Fluid levels visible (erect)","الهرم الصخري أسفل الجيبين الفكيين؛ظهور الجيبين الفكيين كاملين؛إمكانية رؤية مستويات السوائل (وقوفا)"],
+"Nasal bones lateral":["Profil strict;Os propres et suture fronto-nasale nets;Épine nasale antérieure visible","True lateral;Nasal bones and frontonasal suture sharp;Anterior nasal spine visible","وضعية جانبية تامة؛وضوح عظمي الأنف والدرز الجبهي الأنفي؛ظهور الشوكة الأنفية الأمامية"],
+"Oblique mandible":["Hémi-mandible examinée sans superposition;Du condyle à la symphyse selon la zone visée;Branche non masquée par le rachis","Side of interest free of superimposition;Condyle to symphysis as required;Ramus clear of the spine","نصف الفك المفحوص دون تراكب؛ظهوره من اللقمة إلى الارتفاق حسب المنطقة؛عدم تراكب الشعبة مع الرقبة"],
+"Cervical spine AP":["C3 à T2 visibles;Épineuses médianes et équidistantes;Espaces discaux ouverts","C3 to T2 shown;Spinous processes midline and evenly spaced;Disc spaces open","ظهور الفقرات C3 إلى T2؛النتوءات الشوكية على الخط الأوسط؛المسافات القرصية مفتوحة"],
+"Cervical spine lateral":["C1 à C7 et bord supérieur de T1 visibles;Branches mandibulaires superposées, sans recouvrir C1-C2;Articulaires postérieures superposées","C1 to C7 and top of T1 shown;Mandibular rami superimposed, clear of C1-C2;Facet joints superimposed","ظهور C1 إلى C7 والحافة العلوية لـ T1؛تراكب شعبتي الفك دون تغطية C1-C2؛تراكب المفاصل الوجيهية"],
+"Open-mouth odontoid (C1-C2)":["Dent de l'axis entière, sans superposition des dents ni de l'occiput;Masses latérales de C1 symétriques;Interligne C1-C2 ouvert","Whole dens, free of teeth and occiput;Symmetric C1 lateral masses;Open C1-C2 joints","ظهور السن المحوري كاملا دون تراكب الأسنان أو القفا؛تناظر الكتلتين الجانبيتين لـ C1؛انفتاح المفصل C1-C2"],
+"Cervical oblique":["Trous de conjugaison ouverts;Pédicules bien visibles;Mandibule non superposée au rachis","Intervertebral foramina open;Pedicles well shown;Mandible clear of spine","ظهور الثقوب بين الفقرية مفتوحة؛وضوح السويقات؛عدم تراكب الفك مع العمود"],
+"Swimmer's view (C7-T1)":["C7-T1 nettement visible;Têtes humérales séparées;Rachis de profil sans rotation","C7-T1 clearly seen;Humeral heads separated;Spine lateral without rotation","وضوح الوصلة C7-T1؛انفصال رأسي العضدين؛العمود جانبي دون دوران"],
+"Thoracic spine AP":["T1 à T12 visibles;Épineuses médianes;Densité homogène du haut en bas","T1 to T12 shown;Spinous processes midline;Even density top to bottom","ظهور T1 إلى T12؛النتوءات الشوكية في الوسط؛كثافة متجانسة من الأعلى للأسفل"],
+"Thoracic spine lateral":["Corps vertébraux de profil strict;Espaces discaux ouverts;Côtes postérieures superposées","True lateral vertebral bodies;Disc spaces open;Posterior ribs superimposed","أجسام الفقرات بوضعية جانبية تامة؛المسافات القرصية مفتوحة؛تراكب الأضلاع الخلفية"],
+"Lumbar spine AP":["T12 à S1 et articulations sacro-iliaques visibles;Épineuses médianes, processus transverses symétriques;Psoas visibles","T12 to S1 and SI joints shown;Midline spinous, symmetric transverse processes;Psoas margins visible","ظهور T12 إلى S1 والمفصلين العجزيين الحرقفيين؛تناظر النتوءات المستعرضة؛ظهور حافتي العضلة القطنية"],
+"Lumbar spine lateral":["T12 à S1 visibles;Plateaux vertébraux superposés;Trous de conjugaison visibles","T12 to S1 shown;Endplates superimposed;Intervertebral foramina visible","ظهور T12 إلى S1؛تراكب الصفائح الانتهائية؛ظهور الثقوب بين الفقرية"],
+"Lumbar oblique":["Image du « petit chien » nette;Articulaires postérieures ouvertes;Isthmes bien dégagés","Clear Scottie dog appearance;Zygapophyseal joints open;Pars interarticularis shown","وضوح علامة الكلب الصغير؛انفتاح المفاصل الوجيهية؛ظهور البرزخ بوضوح"],
+"L5-S1 spot lateral":["Interligne L5-S1 ouvert;Crêtes iliaques superposées;L5 et S1 entièrement visibles","Open L5-S1 space;Iliac crests superimposed;L5 and S1 fully shown","انفتاح المسافة L5-S1؛تراكب العرفين الحرقفيين؛ظهور L5 وS1 كاملتين"],
+"Sacrum AP":["Sacrum entier, trous sacrés symétriques;Pas de superposition du pubis;Coccyx aligné avec la symphyse","Whole sacrum, symmetric foramina;Pubis not superimposed;Coccyx aligned with symphysis","ظهور العجز كاملا وتناظر ثقوبه؛عدم تراكب العانة؛العصعص على استقامة الارتفاق"],
+"Coccyx AP":["Segments coccygiens séparés;Pas de superposition du pubis;Aligné avec la symphyse","Coccygeal segments separated;Free of pubic superimposition;Aligned with symphysis","انفصال قطع العصعص؛دون تراكب العانة؛على استقامة الارتفاق"],
+"Chest PA":["Clavicules symétriques par rapport aux épineuses;Au moins 6 arcs antérieurs ou 10 postérieurs au-dessus du diaphragme;Scapulas hors des champs, apex et culs-de-sac inclus","Clavicles symmetric about spinous processes;At least 6 anterior or 10 posterior ribs above diaphragm;Scapulae off lungs, apices and costophrenic angles included","تناظر الترقوتين حول النتوءات الشوكية؛ظهور 6 أضلاع أمامية أو 10 خلفية على الأقل فوق الحجاب؛إبعاد لوحي الكتف وإظهار القمم والزوايا الضلعية الحجابية"],
+"Chest lateral":["Côtes postérieures superposées;Bras hors des champs pulmonaires;Sternum de profil, culs-de-sac postérieurs inclus","Posterior ribs superimposed;Arms clear of lungs;Sternum lateral, posterior angles included","تراكب الأضلاع الخلفية؛إبعاد الذراعين عن الرئتين؛القص جانبي مع إظهار الزوايا الخلفية"],
+"Supine/portable chest AP":["Apex et culs-de-sac inclus;Clavicules symétriques;Position et heure notées sur le cliché","Apices and costophrenic angles included;Symmetric clavicles;Position and time labelled","إظهار القمم والزوايا الضلعية الحجابية؛تناظر الترقوتين؛تدوين الوضعية والساعة على الصورة"],
+"Lateral decubitus chest":["Hémithorax d'intérêt entièrement inclus;Pas de rotation;Marqueur de côté et de décubitus","Side of interest fully included;No rotation;Side and decubitus markers","إظهار نصف الصدر المطلوب كاملا؛عدم الدوران؛وضع علامتي الجهة والاستلقاء"],
+"Apical lordotic":["Clavicules projetées au-dessus des apex;Côtes quasi horizontales;Pas de rotation","Clavicles projected above apices;Ribs nearly horizontal;No rotation","إسقاط الترقوتين فوق القمم؛الأضلاع شبه أفقية؛عدم الدوران"],
+"Ribs AP/oblique":["Côtes douloureuses entièrement visibles;Arcs axillaires déroulés;Trame osseuse nette sans flou","Painful ribs fully shown;Axillary portions unfolded;Sharp bone detail","ظهور الأضلاع المؤلمة كاملة؛انبساط الأقواس الإبطية؛وضوح البنية العظمية دون اهتزاز"],
+"Sternum oblique (RAO)":["Sternum dégagé du rachis;Manubrium à xiphoïde inclus;Trame pulmonaire floutée","Sternum clear of spine;Manubrium to xiphoid included;Lung markings blurred","إبعاد القص عن العمود؛ظهوره من القبضة إلى الرهابة؛تمويه العلامات الرئوية"],
+"Sternum lateral":["Sternum de profil strict;Aucune superposition des épaules ou des côtes;Du manubrium à la xiphoïde","True lateral sternum;No shoulder or rib overlap;Manubrium to xiphoid","القص جانبي تماما؛دون تراكب الكتفين أو الأضلاع؛من القبضة إلى الرهابة"],
+"Supine abdomen (KUB)":["Des coupoles ou pôles rénaux à la symphyse pubienne;Psoas et contours rénaux visibles;Rachis centré, pas de rotation","From diaphragm/upper kidneys to pubic symphysis;Psoas and renal outlines visible;Spine centred, no rotation","من الحجاب أو قطبي الكليتين إلى ارتفاق العانة؛ظهور العضلة القطنية وحدود الكليتين؛العمود في المنتصف دون دوران"],
+"Erect abdomen":["Coupoles diaphragmatiques incluses;Niveaux hydro-aériques et air libre visibles;Pas de flou respiratoire","Both hemidiaphragms included;Air-fluid levels and free gas visible;No breathing blur","ظهور قبتي الحجاب الحاجز؛رؤية المستويات السائلة الغازية والهواء الحر؛دون اهتزاز تنفسي"],
+"Left lateral decubitus abdomen":["Flanc droit (haut) entièrement inclus;Coupole droite visible;Pas de rotation","Right (upper) flank fully included;Right hemidiaphragm visible;No rotation","إظهار الخاصرة اليمنى (العليا) كاملة؛ظهور القبة اليمنى؛عدم الدوران"],
+"Clavicle AP":["Clavicule entière avec ses deux articulations;Peu de superposition avec la scapula;Trame osseuse nette","Whole clavicle with both joints;Minimal scapular overlap;Sharp bone detail","الترقوة كاملة مع مفصليها؛تراكب قليل مع لوح الكتف؛وضوح البنية العظمية"],
+"Shoulder AP":["Interligne gléno-huméral bien visible;Trochiter de profil en rotation externe;Clavicule latérale et scapula incluses","Glenohumeral joint well shown;Greater tubercle in profile on external rotation;Lateral clavicle and scapula included","وضوح المفصل الحقي العضدي؛الحديبة الكبرى جانبية في الدوران الخارجي؛ظهور وحشي الترقوة ولوح الكتف"],
+"Scapular Y view":["Scapula en « Y » sans superposition costale;Tête humérale centrée sur la glène si normale;Acromion et coracoïde visibles","Y-shaped scapula clear of ribs;Head centred on glenoid if normal;Acromion and coracoid visible","ظهور اللوح على شكل Y دون تراكب الأضلاع؛رأس العضد في مركز الجوف عند السلامة؛ظهور الأخرم والناتئ الغرابي"],
+"Axillary shoulder":["Glène et tête humérale de profil;Coracoïde et acromion visibles;Interligne ouvert","Glenoid and humeral head in profile;Coracoid and acromion seen;Joint space open","الجوف الحقي ورأس العضد بوضع جانبي؛ظهور الغرابي والأخرم؛انفتاح المفصل"],
+"AC joints":["Les deux articulations au même niveau;Interlignes visibles sans surexposition;Comparaison symétrique","Both joints at same level;Joint spaces not overexposed;Symmetric comparison","المفصلان على المستوى نفسه؛ظهورهما دون تعريض زائد؛مقارنة متناظرة"],
+"Scapula AP":["Bord latéral dégagé des côtes;Scapula entière;Côtes floutées par la respiration","Lateral border clear of ribs;Entire scapula;Ribs blurred by breathing","الحافة الوحشية بعيدة عن الأضلاع؛اللوح كاملا؛تمويه الأضلاع بالتنفس"],
+"Humerus AP":["Épaule et coude inclus;Trochiter de profil latéral;Épicondyles de face","Shoulder and elbow included;Greater tubercle in lateral profile;Epicondyles en face","إظهار الكتف والمرفق؛الحديبة الكبرى على الحافة الوحشية؛اللقيمتان بوضع أمامي"],
+"Humerus lateral":["Épaule et coude inclus;Épicondyles superposés;Petit tubercule en profil médial","Shoulder and elbow included;Epicondyles superimposed;Lesser tubercle in medial profile","إظهار الكتف والمرفق؛تراكب اللقيمتين؛الحديبة الصغرى على الحافة الأنسية"],
+"Elbow AP":["Interligne ouvert;Épicondyles de face, symétriques;Tête radiale peu superposée à l'ulna","Open joint space;Epicondyles en face;Radial head slightly overlapping ulna","انفتاح المفصل؛اللقيمتان بوضع أمامي؛تراكب طفيف لرأس الكعبرة مع الزند"],
+"Elbow lateral":["Flexion à 90°;Trois arcs concentriques (épicondyles superposés);Olécrâne de profil, coussinets graisseux visibles","90° flexion;Three concentric arcs (superimposed epicondyles);Olecranon in profile, fat pads visible","ثني 90°؛ثلاثة أقواس متحدة المركز (تراكب اللقيمتين)؛الناتئ المرفقي جانبي مع ظهور الوسائد الدهنية"],
+"Forearm AP":["Coude et poignet inclus;Radius et ulna parallèles, non croisés;Styloïdes visibles","Elbow and wrist included;Radius and ulna not crossed;Styloids visible","إظهار المرفق والمعصم؛الكعبرة والزند غير متقاطعين؛ظهور الناتئين الإبريين"],
+"Forearm lateral":["Coude et poignet inclus;Radius et ulna superposés en distal;Épicondyles superposés","Elbow and wrist included;Distal radius and ulna superimposed;Epicondyles superimposed","إظهار المرفق والمعصم؛تراكب الطرفين البعيدين؛تراكب اللقيمتين"],
+"Wrist PA":["Carpe et extrémités distales des deux os visibles;Interlignes carpiens ouverts;Pas de rotation","Carpus and distal radius/ulna shown;Open intercarpal spaces;No rotation","ظهور الرسغ ونهايتي الكعبرة والزند؛انفتاح المسافات الرسغية؛عدم الدوران"],
+"Wrist lateral":["Radius et ulna superposés;Alignement radius-lunatum-capitatum visible;Métacarpiens superposés","Radius and ulna superimposed;Radius-lunate-capitate alignment visible;Metacarpals superimposed","تراكب الكعبرة والزند؛وضوح استقامة الكعبرة والهلالي والكبير؛تراكب الأمشاط"],
+"Scaphoid view":["Scaphoïde déroulé, sur toute sa longueur;Interlignes autour du scaphoïde ouverts;Trabéculations nettes","Scaphoid elongated, full length;Open spaces around scaphoid;Sharp trabeculae","ظهور الزورقي بكامل طوله؛انفتاح المفاصل حوله؛وضوح الترابيق"],
+"Hand PA":["Du poignet aux extrémités des doigts;Doigts séparés;Pas de rotation des métacarpiens","Wrist to fingertips;Fingers separated;No metacarpal rotation","من المعصم إلى أطراف الأصابع؛الأصابع متباعدة؛عدم دوران الأمشاط"],
+"Hand oblique":["Têtes métacarpiennes peu superposées;Interlignes interphalangiens ouverts;Main entière incluse","Minimal overlap of metacarpal heads;Open interphalangeal joints;Entire hand included","تراكب طفيف لرؤوس الأمشاط؛انفتاح المفاصل بين السلاميات؛ظهور اليد كاملة"],
+"Hand lateral":["Métacarpiens superposés;Doigts en éventail, dissociés;Pouce dégagé","Metacarpals superimposed;Fanned fingers separated;Thumb clear","تراكب الأمشاط؛انفصال الأصابع المروحية؛إبعاد الإبهام"],
+"Thumb AP":["De la phalange distale au trapèze;Interlignes ouverts;Pas de superposition de la paume","Distal phalanx to trapezium;Open joints;Palm not superimposed","من السلامية البعيدة إلى العظم المربعي؛انفتاح المفاصل؛دون تراكب راحة اليد"],
+"Finger PA/lateral":["Doigt entier avec la tête du métacarpien;Aucune superposition des doigts voisins;Interlignes ouverts","Whole finger with metacarpal head;No adjacent finger overlap;Open joints","الأصبع كاملا مع رأس المشط؛دون تراكب الأصابع المجاورة؛انفتاح المفاصل"],
+"Pelvis AP":["Ailes iliaques et trous obturateurs symétriques;Grands trochanters de profil, petits trochanters peu visibles;Des crêtes iliaques aux fémurs proximaux","Symmetric iliac wings and obturator foramina;Greater trochanters in profile, lesser barely seen;Iliac crests to proximal femurs","تناظر جناحي الحرقفة والثقبتين السداديتين؛المدور الكبير جانبي والصغير بالكاد يظهر؛من العرفين إلى أعلى الفخذين"],
+"Pelvic inlet/outlet":["Inlet : anneau pelvien ouvert, S1-S2 superposés;Outlet : sacrum de face, trous sacrés visibles;Pas de rotation","Inlet: pelvic ring open, S1-S2 superimposed;Outlet: sacrum en face, foramina seen;No rotation","المدخل: ظهور الحلقة الحوضية وتراكب S1-S2؛المخرج: العجز أمامي وثقوبه واضحة؛عدم الدوران"],
+"Judet views (acetabulum)":["Alaire : aile iliaque déroulée, colonne postérieure;Obturatrice : trou obturateur ouvert, colonne antérieure;Cotyle entier visible","Iliac view: wing unfolded, posterior column;Obturator view: foramen open, anterior column;Whole acetabulum shown","الجناحية: انبساط الجناح والعمود الخلفي؛السدادية: انفتاح الثقبة والعمود الأمامي؛ظهور الجوف كاملا"],
+"Hip AP":["Col fémoral sans raccourcissement;Grand trochanter de profil;Cotyle et tiers supérieur du fémur inclus","Femoral neck not foreshortened;Greater trochanter in profile;Acetabulum and upper femur included","عنق الفخذ دون قصر ظاهري؛المدور الكبير جانبي؛ظهور الجوف والثلث العلوي للفخذ"],
+"Frog-leg lateral":["Tête et col vus sous un second angle;Grand trochanter superposé au col;Cotyle inclus","Head and neck seen in second view;Greater trochanter overlapping neck;Acetabulum included","رؤية الرأس والعنق من زاوية ثانية؛تراكب المدور الكبير مع العنق؛ظهور الجوف"],
+"Cross-table lateral hip":["Col et tête de profil;Membre sain hors du champ;Cotyle et ischion visibles","Head and neck in lateral;Opposite limb out of field;Acetabulum and ischium visible","الرأس والعنق بوضع جانبي؛إبعاد الطرف السليم عن المجال؛ظهور الجوف والإسك"],
+"Femur AP":["Diaphyse entière avec une articulation;Pas de rotation;Matériel éventuel entièrement visible","Shaft with adjacent joint;No rotation;Any hardware fully included","جسم العظم مع مفصل مجاور؛عدم الدوران؛ظهور أي غرسات كاملة"],
+"Femur lateral":["Diaphyse de profil avec une articulation;Condyles superposés en distal;Autre membre non superposé","Lateral shaft with adjacent joint;Distal condyles superimposed;Other limb not superimposed","جسم العظم جانبي مع مفصل؛تراكب اللقمتين؛دون تراكب الطرف الآخر"],
+"Knee AP":["Interligne fémoro-tibial ouvert;Rotule centrée entre les condyles;Tête fibulaire peu superposée au tibia","Open femorotibial joint;Patella centred between condyles;Fibular head slightly overlapped","انفتاح المفصل الفخذي الظنبوبي؛الرضفة في المنتصف؛تراكب طفيف لرأس الشظية"],
+"Knee lateral":["Condyles fémoraux superposés;Interligne fémoro-patellaire ouvert;Flexion 20-30°","Femoral condyles superimposed;Open patellofemoral space;20-30° flexion","تراكب لقمتي الفخذ؛انفتاح المفصل الرضفي الفخذي؛ثني 20-30°"],
+"Skyline patella":["Interligne fémoro-patellaire libre;Rotule sans superposition;Trochlée visible","Free patellofemoral space;Patella not superimposed;Trochlear groove shown","انفتاح المسافة الرضفية الفخذية؛الرضفة دون تراكب؛ظهور البكرة"],
+"Rosenberg weight-bearing":["Appui bipodal symétrique;Interlignes et plateaux tibiaux tangents;Échancrure intercondylienne visible","Equal weight on both legs;Tibial plateaus tangential;Intercondylar notch shown","تحميل متساو على الطرفين؛صفائح الظنبوب مماسة؛ظهور الثلمة بين اللقمتين"],
+"Tibia-fibula AP":["Genou et cheville inclus;Pas de rotation;Superposition partielle proximale et distale","Knee and ankle included;No rotation;Slight proximal and distal overlap","إظهار الركبة والكاحل؛عدم الدوران؛تراكب جزئي علوي وسفلي"],
+"Tibia-fibula lateral":["Genou et cheville inclus;Fibula distale superposée au tibia;Profil vrai","Knee and ankle included;Distal fibula over tibia;True lateral","إظهار الركبة والكاحل؛تراكب أسفل الشظية مع الظنبوب؛وضعية جانبية تامة"],
+"Ankle AP":["Interligne tibio-talien ouvert;Malléoles visibles;Talus bien dégagé","Open tibiotalar joint;Both malleoli shown;Talar dome clear","انفتاح المفصل الظنبوبي القعبي؛ظهور الكعبين؛وضوح قبة القعب"],
+"Ankle mortise":["Mortaise ouverte sur les trois côtés;Pas de superposition fibula-talus;Base du 5e métatarsien souvent incluse","Mortise open on all three sides;No fibula-talus overlap;Base of 5th metatarsal often included","انفتاح النقرة من الجهات الثلاث؛دون تراكب الشظية والقعب؛يستحسن إظهار قاعدة المشط الخامس"],
+"Ankle lateral":["Bords du dôme talien superposés;Fibula sur la partie postérieure du tibia;Calcanéum et base du 5e métatarsien inclus","Talar domes superimposed;Fibula over posterior tibia;Calcaneus and 5th metatarsal base included","تراكب حافتي قبة القعب؛الشظية على الجزء الخلفي للظنبوب؛ظهور العقب وقاعدة المشط الخامس"],
+"Axial calcaneus":["Calcanéum entier sans raccourcissement;Sustentaculum tali visible;Articulation sous-talienne dégagée","Whole calcaneus, not foreshortened;Sustentaculum tali visible;Subtalar joint shown","العقب كاملا دون قصر ظاهري؛ظهور الدعامة القعبية؛وضوح المفصل تحت القعب"],
+"Foot DP":["Orteils au tarse inclus;Espaces métatarsiens réguliers;Interlignes tarso-métatarsiens visibles","Toes to tarsus included;Even metatarsal spacing;Tarsometatarsal joints visible","من الأصابع إلى الرصغ؛تباعد منتظم للأمشاط؛ظهور المفاصل الرصغية المشطية"],
+"Foot oblique":["Bases du 3e au 5e métatarsien dégagées;Cuboïde bien visible;Tubérosité du 5e incluse","3rd-5th metatarsal bases free;Cuboid well shown;5th tuberosity included","انفصال قواعد الأمشاط 3-5؛وضوح العظم النردي؛ظهور أحدوبة المشط الخامس"],
+"Foot lateral":["Métatarsiens superposés;Dôme talien superposé;Du calcanéum aux orteils","Metatarsals superimposed;Talar domes superimposed;Heel to toes","تراكب الأمشاط؛تراكب قبة القعب؛من العقب إلى الأصابع"],
+"Toes":["Orteil entier avec son métatarsien distal;Interlignes ouverts;Pas de superposition","Whole toe with distal metatarsal;Open joints;No overlap","الأصبع كاملا مع نهاية مشطه؛انفتاح المفاصل؛دون تراكب"],
+"Dental panoramic (OPG)":["Deux condyles inclus;Plan occlusal en léger sourire;Dents antérieures nettes, sans image fantôme du rachis","Both condyles included;Occlusal plane gently smiling;Sharp incisors, no spine ghost","ظهور اللقمتين؛مستوى الإطباق بانحناء ابتسامة خفيف؛وضوح القواطع دون خيال للرقبة"],
+"Mammography CC":["Mamelon de profil;Graisse rétro-glandulaire visible, pectoral si possible;Aucun pli cutané","Nipple in profile;Retroglandular fat seen, pectoral if possible;No skin folds","الحلمة جانبية؛ظهور الدهن خلف الغدة والعضلة إن أمكن؛دون طيات جلدية"],
+"Mammography MLO":["Pectoral jusqu'à la ligne du mamelon;Sillon sous-mammaire ouvert;Mamelon de profil, sans plis","Pectoral muscle to nipple level;Inframammary fold open;Nipple in profile, no folds","العضلة الصدرية حتى مستوى الحلمة؛انفتاح الثنية تحت الثدي؛الحلمة جانبية دون طيات"]
+};
+/* numbered anatomy per drawing: [x,y,fr,en,ar] */
+const a=(x,y,f,e,r)=>[x,y,f,e,r];
+const skullFront=[a(100,40,"Os frontal","Frontal bone","العظم الجبهي"),a(78,98,"Orbite","Orbit","الحجاج"),a(100,120,"Fosses nasales","Nasal cavity","جوف الأنف"),a(66,124,"Os zygomatique / maxillaire","Zygoma / maxilla","العظم الوجني / الفك العلوي"),a(100,160,"Mandibule","Mandible","الفك السفلي")];
+const handA=[a(100,35,"Phalanges","Phalanges","السلاميات"),a(100,118,"Métacarpiens","Metacarpals","الأمشاط"),a(100,158,"Os du carpe","Carpal bones","عظام الرسغ"),a(72,140,"Colonne du pouce","Thumb ray","شعاع الإبهام"),a(88,188,"Radius","Radius","الكعبرة"),a(113,188,"Ulna","Ulna","الزند")];
+const footA=[a(80,35,"Phalanges","Phalanges","السلاميات"),a(96,95,"Métatarsiens","Metatarsals","الأمشاط"),a(95,134,"Cunéiformes","Cuneiforms","العظام الإسفينية"),a(128,140,"Cuboïde","Cuboid","العظم النردي"),a(88,151,"Naviculaire","Navicular","العظم الزورقي"),a(108,164,"Talus","Talus","القعب"),a(118,188,"Calcanéum","Calcaneus","العقب")];
+const chestA=[a(62,30,"Clavicule","Clavicle","الترقوة"),a(100,45,"Rachis / trachée","Spine / trachea","العمود / الرغامى"),a(58,90,"Poumon","Lung","الرئة"),a(42,120,"Côtes","Ribs","الأضلاع"),a(118,138,"Cœur","Heart","القلب"),a(60,158,"Diaphragme","Diaphragm","الحجاب الحاجز")];
+const ANAT={
+skullF:skullFront,
+skullS:[a(90,30,"Os pariétal","Parietal bone","العظم الجداري"),a(140,55,"Os frontal","Frontal bone","العظم الجبهي"),a(52,100,"Os occipital","Occipital bone","العظم القفوي"),a(88,112,"Conduit auditif externe","External auditory meatus","مجرى السمع الخارجي"),a(135,93,"Orbite","Orbit","الحجاج"),a(125,152,"Mandibule","Mandible","الفك السفلي")],
+skullAx:[a(100,43,"Mandibule","Mandible","الفك السفلي"),a(100,85,"Sphénoïde","Sphenoid","العظم الوتدي"),a(65,105,"Rocher","Petrous bone","الهرم الصخري"),a(100,120,"Trou occipital","Foramen magnum","الثقبة العظمى"),a(100,165,"Occipital","Occipital","العظم القفوي")],
+cspF:[a(62,25,"Mandibule","Mandible","الفك السفلي"),a(100,45,"C1-C2","C1-C2","C1-C2"),a(100,108,"Corps vertébral","Vertebral body","جسم الفقرة"),a(72,99,"Processus transverse","Transverse process","النتوء المستعرض"),a(100,171,"C7","C7","C7")],
+cspS:[a(60,10,"Base du crâne","Skull base","قاعدة الجمجمة"),a(101,45,"Atlas (C1)","Atlas (C1)","الفهقة C1"),a(108,66,"Axis (C2)","Axis (C2)","المحور C2"),a(114,108,"Corps vertébral","Vertebral body","جسم الفقرة"),a(72,128,"Processus épineux","Spinous process","النتوء الشوكي"),a(145,70,"Mandibule","Mandible","الفك السفلي")],
+tspF:[a(100,46,"Vertèbres dorsales","Thoracic vertebrae","الفقرات الصدرية"),a(58,70,"Côtes","Ribs","الأضلاع"),a(100,110,"Disque intervertébral","Intervertebral disc","القرص بين الفقرات")],
+tspS:[a(90,46,"Corps vertébral","Vertebral body","جسم الفقرة"),a(84,102,"Disque intervertébral","Intervertebral disc","القرص بين الفقرات"),a(140,115,"Côtes","Ribs","الأضلاع")],
+lspF:[a(100,30,"Corps vertébral (L1)","Vertebral body (L1)","جسم الفقرة L1"),a(68,86,"Processus transverse","Transverse process","النتوء المستعرض"),a(100,100,"Disque","Disc","القرص"),a(30,150,"Os iliaque","Ilium","الحرقفة"),a(100,180,"Sacrum","Sacrum","العجز")],
+lspS:[a(108,30,"Corps vertébral","Vertebral body","جسم الفقرة"),a(112,72,"Disque","Disc","القرص"),a(62,92,"Processus épineux","Spinous process","النتوء الشوكي"),a(95,175,"Sacrum","Sacrum","العجز")],
+sacrum:[a(100,62,"Sacrum","Sacrum","العجز"),a(114,102,"Trous sacrés","Sacral foramina","الثقوب العجزية"),a(100,159,"Coccyx","Coccyx","العصعص"),a(30,85,"Os iliaque","Ilium","الحرقفة")],
+chestF:chestA,
+chestS:[a(70,60,"Poumons superposés","Superimposed lungs","الرئتان المتراكبتان"),a(115,128,"Cœur","Heart","القلب"),a(148,90,"Sternum","Sternum","القص"),a(80,73,"Rachis dorsal","Thoracic spine","العمود الصدري"),a(90,162,"Diaphragme","Diaphragm","الحجاب الحاجز")],
+ribs:[a(48,62,"Arc postérieur","Posterior arc","القوس الخلفي"),a(34,120,"Arc latéral","Lateral arc","القوس الجانبي"),a(100,90,"Rachis","Spine","العمود الفقري")],
+sternum:[a(100,50,"Manubrium","Manubrium","قبضة القص"),a(100,105,"Corps du sternum","Body of sternum","جسم القص"),a(100,154,"Processus xiphoïde","Xiphoid process","النتوء الرهابي"),a(48,100,"Côtes","Ribs","الأضلاع")],
+abdo:[a(55,30,"Diaphragme","Diaphragm","الحجاب الحاجز"),a(68,82,"Rein","Kidney","الكلية"),a(100,102,"Rachis lombaire","Lumbar spine","العمود القطني"),a(48,142,"Os iliaque","Ilium","الحرقفة"),a(100,170,"Sacrum","Sacrum","العجز")],
+clav:[a(115,97,"Clavicule","Clavicle","الترقوة"),a(35,90,"Acromion","Acromion","الأخرم"),a(30,128,"Tête humérale","Humeral head","رأس العضد"),a(190,110,"Sternum","Sternum","القص"),a(120,135,"Côtes","Ribs","الأضلاع")],
+shoulder:[a(62,85,"Tête humérale","Humeral head","رأس العضد"),a(101,85,"Glène","Glenoid","الجوف الحقي"),a(160,50,"Clavicule","Clavicle","الترقوة"),a(95,58,"Coracoïde","Coracoid","الناتئ الغرابي"),a(135,110,"Scapula","Scapula","لوح الكتف"),a(70,170,"Humérus","Humerus","العضد")],
+scapY:[a(100,92,"Tête humérale","Humeral head","رأس العضد"),a(55,45,"Acromion","Acromion","الأخرم"),a(143,63,"Coracoïde","Coracoid","الناتئ الغرابي"),a(100,150,"Corps de la scapula","Scapular body","جسم اللوح")],
+humerus:[a(112,26,"Tête humérale","Humeral head","رأس العضد"),a(86,38,"Trochiter","Greater tubercle","الحديبة الكبرى"),a(99,100,"Diaphyse","Shaft","جسم العظم"),a(100,170,"Palette humérale","Distal humerus","أسفل العضد")],
+elbow:[a(100,35,"Humérus","Humerus","العضد"),a(66,85,"Épicondyle","Epicondyle","اللقيمة"),a(82,111,"Tête radiale","Radial head","رأس الكعبرة"),a(76,170,"Radius","Radius","الكعبرة"),a(120,160,"Ulna","Ulna","الزند")],
+elbowL:[a(82,45,"Humérus","Humerus","العضد"),a(84,112,"Condyles","Condyles","اللقمتان"),a(75,132,"Olécrâne","Olecranon","الناتئ المرفقي"),a(160,114,"Radius","Radius","الكعبرة"),a(155,136,"Ulna","Ulna","الزند")],
+forearm:[a(100,25,"Extrémité distale de l'humérus","Distal humerus","أسفل العضد"),a(82,105,"Radius","Radius","الكعبرة"),a(116,105,"Ulna","Ulna","الزند"),a(90,194,"Carpe","Carpus","الرسغ")],
+wrist:[a(87,170,"Radius","Radius","الكعبرة"),a(117,170,"Ulna","Ulna","الزند"),a(80,107,"Scaphoïde","Scaphoid","الزورقي"),a(95,103,"Lunatum","Lunate","الهلالي"),a(110,89,"Carpe distal","Distal carpal row","الصف الرسغي البعيد"),a(105,40,"Métacarpiens","Metacarpals","الأمشاط")],
+wristL:[a(100,165,"Radius / ulna","Radius / ulna","الكعبرة / الزند"),a(100,107,"Lunatum","Lunate","الهلالي"),a(102,88,"Capitatum","Capitate","العظم الكبير"),a(101,40,"Métacarpiens","Metacarpals","الأمشاط"),a(72,72,"Pouce","Thumb","الإبهام")],
+hand:handA,handO:handA,
+handL:[a(105,40,"Phalanges","Phalanges","السلاميات"),a(101,118,"Métacarpiens","Metacarpals","الأمشاط"),a(100,150,"Carpe","Carpus","الرسغ"),a(75,128,"Pouce","Thumb","الإبهام"),a(100,188,"Radius / ulna","Radius / ulna","الكعبرة / الزند")],
+pelvis:[a(45,60,"Aile iliaque","Iliac wing","جناح الحرقفة"),a(100,80,"Sacrum","Sacrum","العجز"),a(52,127,"Tête fémorale","Femoral head","رأس الفخذ"),a(78,160,"Pubis / ischion","Pubis / ischium","العانة / الإسك"),a(100,165,"Symphyse pubienne","Pubic symphysis","ارتفاق العانة"),a(170,160,"Fémur","Femur","الفخذ")],
+hip:[a(150,40,"Os iliaque","Ilium","الحرقفة"),a(95,78,"Tête fémorale","Femoral head","رأس الفخذ"),a(78,95,"Col fémoral","Femoral neck","عنق الفخذ"),a(52,100,"Grand trochanter","Greater trochanter","المدور الكبير"),a(165,140,"Ischion","Ischium","الإسك")],
+femur:[a(68,22,"Tête fémorale","Femoral head","رأس الفخذ"),a(82,37,"Col","Neck","العنق"),a(99,42,"Grand trochanter","Greater trochanter","المدور الكبير"),a(100,110,"Diaphyse","Shaft","جسم العظم"),a(104,175,"Condyles","Condyles","اللقمتان")],
+knee:[a(100,35,"Fémur","Femur","الفخذ"),a(80,88,"Condyle fémoral","Femoral condyle","لقمة الفخذ"),a(100,68,"Rotule","Patella","الرضفة"),a(100,120,"Plateau tibial","Tibial plateau","هضبة الظنبوب"),a(100,175,"Tibia","Tibia","الظنبوب"),a(140,160,"Fibula","Fibula","الشظية")],
+kneeL:[a(91,35,"Fémur","Femur","الفخذ"),a(94,88,"Condyles","Condyles","اللقمتان"),a(131,83,"Rotule","Patella","الرضفة"),a(105,122,"Plateau tibial","Tibial plateau","هضبة الظنبوب"),a(98,175,"Tibia","Tibia","الظنبوب"),a(72,165,"Fibula","Fibula","الشظية")],
+skyline:[a(100,62,"Rotule","Patella","الرضفة"),a(100,115,"Trochlée","Trochlea","البكرة"),a(55,140,"Condyle latéral / médial","Femoral condyle","لقمة الفخذ")],
+leg:[a(92,14,"Plateau tibial","Tibial plateau","هضبة الظنبوب"),a(94,100,"Tibia","Tibia","الظنبوب"),a(125,100,"Fibula","Fibula","الشظية"),a(100,188,"Talus","Talus","القعب")],
+ankle:[a(95,50,"Tibia","Tibia","الظنبوب"),a(134,60,"Fibula","Fibula","الشظية"),a(72,118,"Malléole médiale","Medial malleolus","الكعب الأنسي"),a(130,135,"Malléole latérale","Lateral malleolus","الكعب الوحشي"),a(100,142,"Talus","Talus","القعب"),a(105,175,"Calcanéum","Calcaneus","العقب")],
+ankleL:[a(91,40,"Tibia","Tibia","الظنبوب"),a(80,95,"Fibula","Fibula","الشظية"),a(98,128,"Talus","Talus","القعب"),a(60,166,"Calcanéum","Calcaneus","العقب"),a(145,148,"Naviculaire","Navicular","الزورقي"),a(185,168,"Métatarsiens","Metatarsals","الأمشاط")],
+calc:[a(98,160,"Calcanéum","Calcaneus","العقب"),a(100,82,"Tarse","Tarsus","الرصغ"),a(70,35,"Métatarsiens","Metatarsals","الأمشاط")],
+foot:footA,footO:footA,
+footL:[a(73,40,"Tibia","Tibia","الظنبوب"),a(84,104,"Talus","Talus","القعب"),a(50,142,"Calcanéum","Calcaneus","العقب"),a(103,125,"Naviculaire","Navicular","الزورقي"),a(135,142,"Métatarsiens","Metatarsals","الأمشاط"),a(182,167,"Orteils","Toes","الأصابع")],
+opg:[a(20,42,"Condyle mandibulaire","Mandibular condyle","لقمة الفك"),a(35,100,"Branche montante","Ramus","شعبة الفك"),a(100,80,"Fosses nasales","Nasal cavity","جوف الأنف"),a(75,125,"Dents","Teeth","الأسنان"),a(100,160,"Corps mandibulaire","Mandibular body","جسم الفك")],
+breast:[a(45,45,"Muscle pectoral","Pectoral muscle","العضلة الصدرية"),a(55,140,"Graisse","Fat","النسيج الدهني"),a(120,105,"Tissu fibro-glandulaire","Fibroglandular tissue","النسيج الغدي الليفي"),a(172,100,"Mamelon","Nipple","الحلمة")]
+};
+const UI={
+fr:{title:"Incidences radiologiques",sub:"Guide de positionnement illustré",search:"Rechercher une incidence…",all:"Tout",pos:"Position",ctr:"Centrage",sid:"Distance foyer-détecteur",kv:"Tension",br:"Respiration",ang:"Angle",scene:"Installation",mark:"Repère de centrage",close:"Fermer",crit:"Critères de réussite",anat:"Anatomie",prev:"Précédent",next:"Suivant",none:"Aucune incidence trouvée.",n:"incidences",ceph:"céphalique",caud:"caudal",hor:"rayon horizontal",vari:"variable",note:"Schémas simplifiés à but pédagogique. Les constantes sont indicatives (adulte) : suivez le protocole de votre service et la radioprotection (vérifier la grossesse).",b:["Libre","Inspiration","Expiration","Apnée","Respiration lente"]},
+en:{title:"Radiographic projections",sub:"Illustrated positioning guide",search:"Search a projection…",all:"All",pos:"Position",ctr:"Central ray",sid:"Source-image distance",kv:"Tube voltage",br:"Breathing",ang:"Angle",scene:"Setup",mark:"Centring diagram",close:"Close",crit:"Image quality criteria",anat:"Anatomy",prev:"Previous",next:"Next",none:"No projection found.",n:"projections",ceph:"cephalad",caud:"caudad",hor:"horizontal ray",vari:"variable",note:"Simplified diagrams for teaching. Exposure values are indicative (adult): follow your department protocol and radiation safety rules (check pregnancy).",b:["Free","Inspiration","Expiration","Suspended","Gentle breathing"]},
+ar:{title:"وضعيات التصوير الشعاعي",sub:"دليل مصوّر لوضعيات المريض",search:"ابحث عن وضعية…",all:"الكل",pos:"وضعية المريض",ctr:"توجيه الشعاع",sid:"المسافة بين المنبع والكاشف",kv:"الفولتية",br:"التنفس",ang:"زاوية الأنبوب",scene:"تركيب الفحص",mark:"مخطط نقطة التوجيه",close:"إغلاق",crit:"معايير نجاح الصورة",anat:"التشريح",prev:"السابق",next:"التالي",none:"لم يتم العثور على وضعية.",n:"وضعية",ceph:"نحو الرأس",caud:"نحو القدمين",hor:"شعاع أفقي",vari:"متغيرة",note:"رسوم مبسطة للتعليم. القيم تقريبية (للبالغ): اتبع بروتوكول مصلحتك وقواعد الوقاية من الإشعاع (تأكد من عدم وجود حمل).",b:["حر","شهيق","زفير","حبس النفس","تنفس هادئ"]}};
+const LI={fr:0,en:1,ar:2};
+let lang="fr",region="all",q="",open=-1,shown=[];
+
+/* ---------- drawing helpers ---------- */
+const L=(x1,y1,x2,y2,w=8,c="bone")=>`<line class="${c}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke-width="${w}"/>`;
+const C=(x,y,r,c="boneF")=>`<circle class="${c}" cx="${x}" cy="${y}" r="${r}"/>`;
+const E=(x,y,rx,ry,c="boneF",rot=0)=>`<ellipse class="${c}" cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" transform="rotate(${rot} ${x} ${y})"/>`;
+const P=(d,c="boneF",w=0)=>`<path class="${c}" d="${d}"${w?` stroke-width="${w}"`:""}/>`;
+const rep=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join("");
+const vert=(x,y,w,h)=>`<rect class="boneF" x="${x-w/2}" y="${y-h/2}" width="${w}" height="${h}" rx="3"/>`;
+function hand(spread){ // PA hand; spread: 1 flat, .65 oblique
+ const bx=[84,94,104,114], tx=[72,90,108,128], ty=[42,26,32,54];
+ let s=L(88,205,90,168,17)+L(114,205,112,168,11);
+ s+=rep(8,i=>C(84+(i%4)*11,150+Math.floor(i/4)*12,6.5));
+ s+=rep(4,i=>{const a=100+(bx[i]-100)*spread,m=100+(a-100)*1.5,t=100+(tx[i]-100)*spread,y=ty[i];
+  const p=f=>[m+(t-m)*f,95+(y-95)*f];
+  return L(a,140,m,98,7)+L(...p(.06),...p(.45),7)+L(...p(.53),...p(.75),6)+L(...p(.82),...p(1),5)});
+ return s+L(82,150,60,128,9)+L(56,121,45,103,8)+L(42,97,35,82,7);
+}
+function skullF(){return P("M45 95C40 35 70 15 100 15S160 35 155 95C152 125 140 130 135 150C125 180 112 185 100 185S75 180 65 150C60 130 48 125 45 95Z","shell")+
+ E(78,98,15,12,"hole")+E(122,98,15,12,"hole")+P("M100 104L90 130Q100 136 110 130Z","hole")+P("M72 150Q100 165 128 150","bone",9)+rep(7,i=>L(82+i*6,146,82+i*6,160,3))}
+function skullS(){return P("M40 95C30 35 75 18 112 22S158 55 148 92L160 118L147 122L150 135L142 150L130 162L102 156L92 125C70 130 45 122 40 95Z","shell")+
+ E(135,93,10,9,"hole")+E(88,112,5,6,"hole")+P("M108 98q5 8 12 0","bone",4)+P("M98 118L104 150L146 154","bone",8)}
+function skullAx(){return E(100,100,62,80,"shell")+E(100,120,18,15,"hole")+P("M52 70Q100 5 148 70","bone",8)+E(65,105,20,9,"boneF",25)+E(135,105,20,9,"boneF",-25)+E(100,85,14,10,"boneF")}
+function spine(n,y0,step,w,h,curve){return rep(n,i=>{const y=y0+i*step,x=100+Math.sin(i/(n-1)*Math.PI)*curve;return vert(x,y,w,h)})}
+function ribsF(){return rep(8,i=>{const y=42+i*15;return P(`M94 ${y}C55 ${y-14} 30 ${y+5} ${38-i} ${y+28}`,"rib",4)+P(`M106 ${y}C145 ${y-14} 170 ${y+5} ${162+i} ${y+28}`,"rib",4)})}
+const ART={
+ hand:()=>hand(1), handO:()=>hand(.65),
+ handL:()=>L(100,205,100,160,24)+E(100,150,14,16)+L(100,135,100,97,13)+L(100,91,103,62,10)+L(104,56,106,40,8)+L(107,34,108,24,7)+L(90,148,68,118,9)+L(65,111,60,92,7),
+ wrist:()=>L(86,205,88,125,22)+L(118,205,116,123,13)+rep(4,i=>C(78+i*15,108-(i==1||i==2?4:0),8))+rep(4,i=>C(80+i*14,89,8))+rep(4,i=>L(80+i*13,78,70+i*20,5,9))+L(70,95,35,50,11),
+ wristL:()=>L(100,205,100,120,24)+E(100,106,13,13)+E(101,89,15,10)+L(100,78,102,10,15)+L(88,100,65,60,10),
+ forearm:()=>L(80,45,85,180,13)+L(116,32,115,180,10)+E(100,25,32,13)+C(80,48,11)+rep(6,i=>C(78+(i%3)*22,190+Math.floor(i/3)*9,7)),
+ elbow:()=>L(100,0,100,75,22)+P("M62 82Q100 60 138 82L128 98Q100 88 72 98Z")+C(82,110,9)+L(80,118,72,205,14)+L(116,100,122,205,15),
+ elbowL:()=>L(80,0,84,100,22)+C(84,112,17)+P("M68 112Q66 138 100 135","bone",11)+L(96,132,195,138,13)+L(105,108,195,116,12),
+ humerus:()=>C(108,30,22)+C(88,38,10)+L(98,45,100,158,19)+P("M72 170Q100 150 128 170L118 182L82 182Z")+L(88,188,86,205,12)+L(114,186,116,205,12),
+ shoulder:()=>C(68,85,27)+L(64,105,75,205,21)+E(101,85,6,24,"boneF",-8)+P("M105 62L172 75L128 165L104 110Z","shell")+P("M180 52C140 75 100 35 48 55","bone",12)+P("M108 70q-20-8-18 10","bone",8)+rep(5,i=>P(`M118 ${75+i*24}Q165 ${80+i*24} 195 ${115+i*24}`,"rib",5)),
+ clav:()=>P("M185 108C145 135 105 70 40 98","bone",13)+P("M20 90L48 85","bone",12)+C(30,128,22)+rep(4,i=>P(`M195 ${120+i*22}Q130 ${95+i*22} 80 ${135+i*22}`,"rib",5))+vert(195,110,14,60),
+ scapY:()=>C(100,92,26)+L(100,115,108,205,20)+P("M100 92L100 185","bone",13)+P("M100 92L55 45","bone",11)+P("M100 92L145 62","bone",9)+P("M55 45L30 60","bone",8),
+ skullF, skullS, skullAx,
+ cspF:()=>P("M50 0Q55 45 100 55Q145 45 150 0","bone",9)+spine(7,45,21,34,15,0)+rep(5,i=>L(70,78+i*21,130,78+i*21,4,"rib")),
+ cspS:()=>P("M40 10C40 -10 140 0 140 30L120 55","bone",9)+spine(7,45,21,30,15,14)+rep(6,i=>L(90-Math.sin((i+1)/6*Math.PI)*-8,62+i*21,65,70+i*21,6))+P("M150 30L162 70L125 82","bone",8),
+ tspF:()=>ribsF()+spine(12,14,16,26,12,0),
+ tspS:()=>spine(12,14,16,28,12,-16)+rep(9,i=>P(`M80 ${32+i*16}Q130 ${40+i*16} 165 ${70+i*16}`,"rib",3)),
+ lspF:()=>spine(5,30,28,44,21,0)+rep(5,i=>L(64,30+i*28,136,30+i*28,7))+P("M70 165H130L112 200H88Z")+P("M62 140C20 115 10 150 35 190M138 140C180 115 190 150 165 190","bone",9),
+ lspS:()=>spine(5,30,28,42,21,12)+rep(5,i=>L(80+Math.sin(i/4*Math.PI)*12,30+i*28,52,38+i*28,8))+P("M80 160L124 160L80 200L62 192Z"),
+ sacrum:()=>P("M55 55Q100 40 145 55L112 138H88Z")+rep(4,i=>C(86,68+i*17,4,"hole")+C(114,68+i*17,4,"hole"))+vert(100,148,18,9)+vert(100,159,13,8)+vert(100,168,9,7)+P("M55 55C0 35 10 110 55 140M145 55C200 35 190 110 145 140","bone",8),
+ chestF:()=>P("M88 30C45 35 25 100 30 165Q60 148 90 160Z M112 30C155 35 175 100 170 165Q140 148 112 165Z","lung")+ribsF()+spine(10,25,17,12,10,0)+E(112,132,24,28,"soft",-25)+P("M95 36Q60 25 25 42M105 36Q140 25 175 42","bone",7),
+ chestS:()=>P("M60 25C130 20 155 90 148 165Q100 135 48 172C40 100 40 40 60 25Z","lung")+spine(11,28,15,15,11,-20)+L(146,55,150,135,8)+E(115,128,24,30,"soft",30),
+ ribs:()=>ribsF()+spine(10,30,16,14,11,0),
+ sternum:()=>ribsF()+P("M86 42H114L108 65H92Z")+vert(100,105,16,74)+P("M95 145H105L100 162Z"),
+ abdo:()=>P("M20 45Q60 10 100 38Q140 10 180 45","bone",5)+rep(3,i=>P(`M90 ${30+i*16}Q45 ${25+i*16} 25 ${65+i*16}M110 ${30+i*16}Q155 ${25+i*16} 175 ${65+i*16}`,"rib",4))+spine(6,45,19,22,15,0)+E(68,82,13,22,"soft",15)+E(132,88,13,22,"soft",-15)+P("M90 158H110L100 185Z")+P("M85 162C60 120 20 120 30 165L75 195M115 162C140 120 180 120 170 165L125 195","bone",8),
+ pelvis:()=>P("M88 65C60 25 15 35 18 75L45 122L75 118Z M112 65C140 25 185 35 182 75L155 122L125 118Z","shell")+P("M84 62H116L106 118H94Z")+P("M45 122C55 170 95 175 100 148C105 175 145 170 155 122","bone",9)+C(52,127,15)+C(148,127,15)+L(50,130,28,150,17)+L(28,150,34,205,17)+L(150,130,172,150,17)+L(172,150,166,205,17),
+ hip:()=>P("M200 5C130 0 85 25 90 62L140 115Q170 100 200 90Z","shell")+P("M140 115C145 165 190 150 195 125","bone",10)+C(95,78,23)+L(92,82,65,108,23)+C(52,100,14)+L(62,112,72,205,25),
+ femur:()=>C(68,22,15)+L(72,28,90,45,13)+C(98,42,10)+L(94,45,104,165,16)+C(90,175,15)+C(118,175,15),
+ knee:()=>L(100,0,100,75,30)+C(80,88,19)+C(120,88,19)+E(100,75,19,22,"soft")+P("M60 112H140L118 135H82Z")+L(100,130,100,205,27)+L(141,128,138,205,9),
+ kneeL:()=>L(90,0,92,75,28)+C(94,88,22)+E(131,83,9,20,"boneF",12)+P("M66 112H122L116 135L88 138Z")+L(100,132,95,205,27)+L(74,126,70,205,9),
+ skyline:()=>P("M15 185C10 100 60 65 80 100Q100 135 120 100C140 65 190 100 185 185Z","boneF")+P("M65 70Q100 25 135 70L100 92Z"),
+ leg:()=>E(92,14,32,11)+L(90,20,96,172,21)+L(127,32,123,180,8)+C(127,28,8)+E(100,188,25,9),
+ ankle:()=>L(94,0,96,118,30)+L(137,0,130,142,10)+P("M70 110Q95 128 118 116L116 126L80 128L68 138Z")+P("M76 135Q100 125 122 137L118 158H80Z")+E(102,175,35,14),
+ ankleL:()=>L(90,0,92,112,28)+L(78,0,82,135,8)+P("M70 128Q95 108 122 130L140 138L116 148H72Z")+E(70,165,38,18,"boneF",-8)+E(145,148,18,12)+L(155,152,200,175,12),
+ calc:()=>P("M75 190C60 160 70 110 85 100H118C135 130 135 175 120 190Q100 205 75 190Z")+E(100,82,30,14)+rep(5,i=>L(70+i*15,65,55+i*23,8,9)),
+ foot:()=>foot(1), footO:()=>foot(.8,14),
+ footL:()=>L(72,0,76,85,25)+E(84,104,24,15)+E(55,142,36,21,"boneF",20)+E(103,125,17,13)+L(110,135,155,155,13)+L(105,118,150,148,9)+L(160,158,178,166,8)+L(182,167,193,168,6),
+ opg:()=>P("M18 45C30 190 170 190 182 45","bone",12)+rep(12,i=>{const x=47+i*9.6,y=108+Math.sin(i/11*Math.PI)*24;return L(x,y-14,x,y-3,6)+L(x,y+3,x,y+14,6)})+C(20,42,11)+C(180,42,11)+E(100,80,12,22,"hole"),
+ breast:()=>P("M30 20C55 25 60 35 70 45C110 60 165 85 172 100C165 135 110 172 30 185Z","shell")+P("M30 20L70 45L30 140Z","soft")+C(172,100,6)+rep(5,i=>P(`M60 ${70+i*16}Q105 ${80+i*12} 165 100`,"rib",3))
+};
+function foot(sp,dx=0){const g=rep(5,i=>{const bx=80+i*11,hx=100+(i-2)*19*sp+dx*(i-2)/4,y=62+Math.abs(i-1)*6,t=hx+(i-2)*3;return L(bx,122,hx,y+8,i?8:13)+L(hx,y,t,y-18,i?7:11)+L(t,y-24,t+(i-2),y-33,i?5:9)});
+ return g+rep(3,i=>C(80+i*15,134,8))+C(128,140,11)+C(88,151,11)+E(108,162,17,14)+E(115,185,20,18)}
+
+function mark(d){const [,art,,,x,y]=d;
+ return `<svg viewBox="0 0 200 200" class="film" role="img" aria-label="${UI[lang].mark}">${ART[art]()}
+ <rect class="coll" x="${Math.max(3,x-55)}" y="${Math.max(3,y-60)}" width="${Math.min(197,x+55)-Math.max(3,x-55)}" height="${Math.min(197,y+60)-Math.max(3,y-60)}"/>
+ <g class="cross"><circle cx="${x}" cy="${y}" r="9"/><path d="M${x-18} ${y}H${x+18}M${x} ${y-18}V${y+18}"/></g></svg>`}
+
+function anatomy(art){const i=LI[lang],l=ANAT[art];
+ return `<div class="anat"><svg viewBox="0 0 200 200" class="film" role="img" aria-label="${UI[lang].anat}">${ART[art]()}${l.map((p,n)=>`<g class="num"><circle cx="${p[0]}" cy="${p[1]}" r="7.5"/><text x="${p[0]}" y="${p[1]+3.5}" text-anchor="middle">${n+1}</text></g>`).join("")}</svg><ol>${l.map(p=>`<li>${p[2+i]}${lang!="en"?` <small><bdi>${p[3]}</bdi></small>`:""}</li>`).join("")}</ol></div>`}
+
+/* ---------- positioning scene ----------
+   Figure drawn upright in local units (head at top, 0..150), then placed. */
+function figure(view,arm,bent){ // view: "R" faces right, "L" faces left, "F" front, "O" oblique
+ if(view=="F"||view=="O"){const w=view=="F"?1:.7;return `<g transform="translate(0 0) scale(${w} 1)">${C(0,12,11,"skin")}${L(0,22,0,30,9,"limb")}${P("M-18 30H18L13 80H-13Z","skinF")}${L(-20,34,-26,82,8,"limb")}${L(20,34,26,82,8,"limb")}${L(-9,80,-10,148,12,"limb")}${L(9,80,10,148,12,"limb")}</g>`}
+ const f=view=="R"?1:-1;return `<g transform="scale(${f} 1)">${C(0,12,11,"skin")}${P("M9 8L16 14L9 17Z","skinF")}${L(0,22,0,34,9,"limb")}${L(0,38,0,76,22,"limb")}${bent?L(0,78,bent,112,13,"limb")+L(bent,112,0,146,12,"limb"):L(0,78,0,146,13,"limb")}${L(0,146,13,147,7,"limb")}${arm?L(0,36,2,80,8,"limb"):""}</g>`}
+const LEVEL={skullF:12,skullS:11,skullAx:14,opg:17,cspF:26,cspS:26,clav:33,shoulder:36,scapY:40,chestF:46,chestS:46,ribs:50,sternum:44,breast:45,tspF:48,tspS:48,humerus:52,abdo:66,lspF:66,lspS:66,sacrum:76,pelvis:76,hip:80,femur:97,knee:112,kneeL:112,skyline:110,leg:130,ankle:143,ankleL:143,calc:146,foot:147,footO:147,footL:147};
+function tube(x,y,tx,ty){const a=Math.atan2(ty-y,tx-x)*180/Math.PI;
+ return `<polygon class="beam" points="${beam(x,y,tx,ty)}"/><line class="ray" x1="${x}" y1="${y}" x2="${tx}" y2="${ty}" marker-end="url(#ah)"/>
+ <g transform="translate(${x} ${y}) rotate(${a})"><rect class="tube" x="-24" y="-13" width="26" height="26" rx="6"/><rect class="tube" x="2" y="-7" width="8" height="14"/></g>`}
+function beam(x,y,tx,ty){const dx=tx-x,dy=ty-y,l=Math.hypot(dx,dy),nx=-dy/l*22,ny=dx/l*22;return `${x},${y} ${tx+nx},${ty+ny} ${tx-nx},${ty-ny}`}
+const det=(x,y,w,h)=>`<rect class="det" x="${x}" y="${y}" width="${w}" height="${h}" rx="2"/>`;
+function scene(d){const [,art,pose,ang]=d,lv=LEVEL[art]??100;let s="",t=Math.tan(ang*Math.PI/180);
+ if(art=="breast"){ // mammography unit
+  const a=d[9]=="Mammographie MLO"?45:0;
+  s+=L(215,20,215,190,14,"frame")+`<g transform="translate(95 34)">${figure("R",false)}</g>`;
+  s+=`<g transform="rotate(${-a} 122 90)">`+L(122,30,215,30,8,"frame")+det(100,86,115,8)+L(103,70,150,70,4,"frame")+tube(122,26,122,84)+`</g>`}
+ else if(pose=="sit"){ // seated, arm on table
+  const xs={shoulder:112,elbow:150,elbowL:150,forearm:168,wrist:188,wristL:188,hand:196,handO:196,handL:196}[art]||170;
+  s+=L(62,152,105,152,7,"frame")+L(66,152,66,200,5,"frame")+L(108,126,250,126,7,"frame")+L(235,126,235,200,6,"frame");
+  s+=C(78,62,12,"skin")+L(78,80,80,142,24,"limb")+L(80,146,125,150,15,"limb")+L(125,150,128,196,12,"limb")+L(82,86,120,116,10,"limb")+L(120,116,200,117,9,"limb")+E(206,117,10,5,"skin");
+  s+=det(xs-30,119,60,5)+tube(xs-t*80,38,xs,116)}
+ else if(pose.startsWith("st")){
+  const view=pose=="stPA"?"R":pose=="stAP"?"L":pose=="stLAT"?"F":"O";
+  const y=34+lv, x=190;
+  s+=det(208,Math.max(12,y-38),8,76)+L(220,8,220,188,8,"frame")+`<g transform="translate(${x} 34)">${figure(view,view=="R"||view=="L",art=="knee"?14:0)}</g>`;
+  s+=tube(45,y+t*145,view=="F"||view=="O"?190:196,y)}
+ else{ // lying, head to the left
+  const x=55+lv*1.25;
+  s+=L(35,156,265,156,9,"frame")+L(55,156,55,196,7,"frame")+L(245,156,245,196,7,"frame");
+  if(pose=="hbeam")s+=det(x-35,70,70,76);
+  const view=pose=="suAP"?"R":pose=="prPA"?"L":"F";
+  /* rotate -90: head left, facing "R" becomes face up */
+  s+=`<g transform="translate(55 137) scale(1.25 1) rotate(-90)">${figure(view,false,pose=="suAP"&&(["foot","footO","skyline"].includes(art))?30:art=="hip"&&d[10]=="Frog-leg lateral"?24:0)}</g>`;
+  if(pose=="hbeam")s+=`<g class="cross"><circle cx="${x}" cy="137" r="11"/><path d="M${x-8} 129L${x+8} 145M${x+8} 129L${x-8} 145"/></g><text class="lbl" x="${x}" y="56" text-anchor="middle">⊗ ${UI[lang].hor}</text>`;
+  else if(art=="skyline")s+=`<g transform="rotate(38 215 125)">${det(196,122,40,6)}</g>`+tube(x-8,30,x-2,106);
+  else{s+=det(x-32,148,64,6)+tube(Math.min(248,x+t*95),38,x,134)}}
+ return `<svg viewBox="0 0 270 200" class="scene" role="img" aria-label="${UI[lang].scene}">${s}</svg>`}
+
+/* ---------- UI ---------- */
+const $=s=>document.querySelector(s);
+const norm=s=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f\u064B-\u065F]/g,"").replace(/[أإآ]/g,"ا");
+function angleText(d){const u=UI[lang];if(d[2]=="hbeam")return u.hor;if(!d[3])return"0°";return Math.abs(d[3])+"° "+(d[3]>0?u.ceph:u.caud)}
+function render(){const u=UI[lang],i=LI[lang];
+ document.documentElement.lang=lang;document.documentElement.dir=lang=="ar"?"rtl":"ltr";
+ $("#title").textContent=u.title;$("#sub").textContent=u.sub;$("#q").placeholder=u.search;$("#q").setAttribute("aria-label",u.search);$("#note").textContent=u.note;
+ document.querySelectorAll("[data-lang]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.lang==lang));
+ $("#tabs").innerHTML=["all",...Object.keys(REGIONS)].map(k=>`<button data-r="${k}" aria-pressed="${k==region}">${k=="all"?u.all:REGIONS[k][i]}</button>`).join("");
+ const n=norm(q);
+ shown=DATA.filter(d=>(region=="all"||d[0]==region)&&(!n||norm([...d.slice(9,12),...REGIONS[d[0]]].join(" ")).includes(n)));
+ $("#count").textContent=shown.length+" "+u.n;
+ $("#grid").innerHTML=shown.length?shown.map((d,k)=>`<button class="card" data-k="${k}"><span class="pic">${mark(d)}${scene(d)}</span><strong>${d[9+i]}</strong><small>${REGIONS[d[0]][i]}</small></button>`).join(""):`<p>${u.none}</p>`}
+function show(k){open=(k+shown.length)%shown.length;const d=shown[open],u=UI[lang],i=LI[lang];
+ $("#body").innerHTML=`<h2>${d[9+i]}</h2><p class="alt">${[0,1,2].filter(j=>j!=i).map(j=>`<bdi>${d[9+j]}</bdi>`).join(" · ")}</p>
+ <div class="figs"><figure>${scene(d)}<figcaption>${u.scene}</figcaption></figure><figure>${mark(d)}<figcaption>${u.mark}</figcaption></figure></div>
+ <h3>${u.pos}</h3><p>${d[12+i]}</p><h3>${u.ctr}</h3><p>${d[15+i]}</p>
+ <dl><div><dt>${u.sid}</dt><dd><bdi>${d[6]?d[6]+" cm":u.vari}</bdi></dd></div><div><dt>${u.kv}</dt><dd><bdi>${d[7]} kV</bdi></dd></div><div><dt>${u.br}</dt><dd>${u.b[d[8]]}</dd></div><div><dt>${u.ang}</dt><dd>${angleText(d)}</dd></div></dl>
+ <h3>${u.crit}</h3><ul class="crit">${CRIT[d[10]][i].split(/[;؛]/).map(c=>`<li>${c}</li>`).join("")}</ul>
+ <h3>${u.anat}</h3>${anatomy(d[1])}
+ <nav><button data-go="-1">${u.prev}</button><button data-go="0">${u.close}</button><button data-go="1">${u.next}</button></nav>`;
+ if(!$("#dlg").open)$("#dlg").showModal();$("#dlg").scrollTop=0}
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(e.target.id=="dlg")$("#dlg").close();if(!b)return;
+ if(b.dataset.lang){lang=b.dataset.lang;try{localStorage.setItem("lang",lang)}catch(_){}render()}
+ else if(b.dataset.r){region=b.dataset.r;render()}
+ else if(b.dataset.k)show(+b.dataset.k);
+ else if(b.dataset.go!==undefined){const g=+b.dataset.go;g?show(open+g):$("#dlg").close()}});
+$("#q").addEventListener("input",e=>{q=e.target.value.trim();render()});
+try{const s=localStorage.getItem("lang");if(UI[s])lang=s}catch(_){}
+render();
+</script></body></html>
